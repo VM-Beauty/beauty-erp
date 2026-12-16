@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <title>Beauty ERP</title>
 <link rel="icon" type="image/png" href="logos/vm-64.png">
 <link rel="apple-touch-icon" href="logos/vm-192.png">
@@ -108,6 +109,7 @@ input,select{min-height:44px}
 @media(max-width:600px){.f.cf2{grid-template-columns:1fr 1fr!important}.f.cf2 select{font-size:13px}}
 .pnl td,.pnl th{white-space:nowrap}.pnl td:first-child{position:sticky;left:0;background:var(--card)}
 .guide details{border-top:1px solid var(--line)}.guide summary{cursor:pointer;font-weight:700;padding:12px 2px;list-style:none;display:flex;justify-content:space-between}.guide summary::-webkit-details-marker{display:none}.guide summary::after{content:'▸';opacity:.6}.guide details[open] summary::after{content:'▾'}.guide .gd{padding:0 2px 12px;line-height:1.55}.guide .gd ul,.guide .gd ol{padding-left:20px;margin:6px 0}.guide .gd li{margin:4px 0}
+.verbar{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:200;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 10px 8px 14px;display:flex;gap:10px;align-items:center;font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .lnk{background:none;border:0;padding:2px 0 0;color:var(--acc);font-weight:700;font-size:12px;cursor:pointer}.lnk:hover{text-decoration:underline}
 .stb{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}@media(max-width:900px){.stb{grid-template-columns:repeat(3,1fr)}}.stb .btn{width:100%;margin:0!important}
 .kpis.stk .kpi small{display:block;margin-bottom:8px}.kv{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:4px}.kv span{font-size:12.5px;font-weight:600;opacity:.7}.kv b{font-size:19px;font-weight:800;white-space:nowrap}
@@ -201,6 +203,8 @@ async function save(col,o){o.id=o.id||uid();if(col!=='settings'&&col!=='rates'&&
  if(col!=='rates'&&col!=='settings')setTimeout(()=>loadAll(true),1500);return o}
 async function del(col,id){S[col]=S[col].filter(x=>x.id!==id);render();try{const {error}=await SB.from(col).delete().eq('id',id);if(error)throw error}catch(e){toast('Не удалилось: '+(e&&e.message||''))}}
 async function nextNo(){try{const {data,error}=await SB.rpc('next_order_no');if(!error&&data)return data}catch(e){}return S.orders.reduce((a,o)=>Math.max(a,+o.no||0),0)+1}
+const BUILD_ID='20261216200557',BUILD=BUILD_ID;let VER_ASK=0;
+async function verCheck(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=/BUILD_ID='(\d+)'/.exec(await r.text());if(!m||m[1]===BUILD||m[1]==='0')return;if(!document.querySelector('.ov.on')){location.replace(location.pathname+'?v='+m[1]+location.hash);return}if(!VER_ASK){VER_ASK=1;const b=document.createElement('div');b.className='verbar';b.innerHTML='Вышла новая версия ERP <button class="btn s p">Обновить</button>';b.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(b)}}catch(e){}}
 async function loadAll(quiet){
  try{const res=await Promise.all(COLS.map(c=>SB.from(c).select('id,data').limit(10000)));
   const bad=res.find(x=>x.error);if(bad)throw bad.error;
@@ -220,7 +224,7 @@ async function initDB(){
  if(error||!p||!p.active){await SB.auth.signOut();return loginView(error?'Ошибка: '+error.message:'Для этой почты нет доступа. Обратитесь к владельцу.')}
  PROF=p;ROLE=p.role;if(ROLE!=='owner')ME=p.mgr||'';
  await loadAll();if(!window._poll)window._poll=setInterval(()=>{if(!document.hidden)loadAll(true)},30000);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAll(true)})}
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadAll(true);verCheck()}});setInterval(verCheck,120000);setTimeout(verCheck,5000)}
 async function logout(){await SB.auth.signOut();location.hash='';location.reload()}
 const ALLOW={owner:null,manager:['dash','orders','clients','stock','help'],stock:['orders','stock','help']};
 /* ---------- calculations ---------- */
