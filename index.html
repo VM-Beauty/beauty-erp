@@ -308,7 +308,7 @@ function dper(k='dp'){F[k]=String(F[k]||(k==='dp'?'30':'all'));const t=today(),p
  if(p[0]==='Q'){const yy=p.slice(1,5),q=+p.slice(6),a=yy+'-'+String(q*3-2).padStart(2,'0'),b=yy+'-'+String(q*3).padStart(2,'0');return[a+'-01',mend(b),q+' квартал '+yy+' ('+MN[q*3-3]+'–'+MN[q*3-1]+')']}
  if(p!=='30'){F[k]=k==='dp'?'30':'all';return dper(k)}return[addDays(t,-29),t,'последние 30 дней']}
 function dperUI(k='dp'){const t=today(),cy=+t.slice(0,4),qs=[];[cy,cy-1].forEach(y=>[4,3,2,1].forEach(q=>{if(y+'-'+String(q*3-2).padStart(2,'0')<=t.slice(0,7))qs.push(['Q'+y+'-'+q,q+' квартал '+y+' ('+MN[q*3-3]+'–'+MN[q*3-1]+')'])}));
- return`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;width:100%">${seg(k,[...(k==='dp'?[]:[['all','Все']]),['7','7 дней'],['h1','1–15 число'],['h2','16–конец месяца'],['30','30 дней']])}<select class="dps" data-ch="dpS" data-k="${k}" aria-label="Месяц" style="width:auto"><option value="">Месяц…</option>${months(12).reverse().map(mm=>`<option value="M${mm}"${F[k]==='M'+mm?' selected':''}>${mfl(mm)}</option>`).join('')}</select><select class="dps" data-ch="dpS" data-k="${k}" aria-label="Квартал" style="width:auto"><option value="">Квартал (90 дней)…</option>${qs.map(([v,l])=>`<option value="${v}"${F[k]===v?' selected':''}>${l}</option>`).join('')}</select></div>`}
+ return`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;width:100%">${seg(k,[...(k==='dp'?[]:[['all','Все']]),['7','7 дней'],['h1','1–15 число'],['h2','16–конец месяца'],['30','30 дней']])}</div>`}
 function vDash(){
  const t=today(),w=F.dw,[f30,t2,pl]=dper(),s=stats(f30,t2,w);
  const ws=w==='all'?WH.map(x=>x.id):[w];
