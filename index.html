@@ -675,8 +675,9 @@ function staffForm(p){p=p||{role:'manager',active:true};const n=!p.id;
  <div><label for="sf5">Менеджер в учёте</label><select id="sf5"><option value="">—</option>${opts(cfg().mgrs.map(m=>[m.id,m.n]),p.mgr||'')}</select></div>
  ${n?'':`<div><label for="sf6">Доступ</label><select id="sf6">${opts([['1','Открыт'],['0','Закрыт']],p.active?'1':'0')}</select></div>`}</div>
  <p class="mute" style="font-size:13px">Для менеджера выберите, кто он в учёте: по этому полю он увидит своих клиентов, заказы и товар у себя. Пароль передайте сотруднику лично.</p>
- <div class="foot"><button class="btn" data-a="close">Отмена</button><button class="btn p" data-a="staffSave" data-id="${esc(p.id||'')}">Сохранить</button></div>`)}
-const A={close:closeM,logout,staffNew:()=>staffForm(),staffEdit:id=>staffForm(STAFF.find(x=>x.id===id)),
+ <div class="foot">${!n&&p.id!==(PROF&&PROF.id)?`<button class="btn" data-a="staffDel" data-id="${esc(p.id)}" style="color:var(--bad);margin-right:auto">Удалить сотрудника</button>`:''}<button class="btn" data-a="close">Отмена</button><button class="btn p" data-a="staffSave" data-id="${esc(p.id||'')}">Сохранить</button></div>`)}
+const A={close:closeM,logout,
+ staffDel:id=>{const p=STAFF.find(x=>x.id===id);if(!p)return;ask(`Удалить сотрудника «${p.name}»? Его вход будет удалён навсегда. Клиенты, заказы и оплаты, которые он вносил, останутся в учёте.`,async()=>{try{await staffCall({action:'delete',id});closeM();toast('Сотрудник удалён');staffLoad()}catch(e){toast(e.message)}},'Удалить')},staffNew:()=>staffForm(),staffEdit:id=>staffForm(STAFF.find(x=>x.id===id)),
  staffSave:async id=>{const b={name:$('#sf1').value.trim(),role:$('#sf4').value,mgr:$('#sf5').value};const pw=$('#sf3').value;
   if(!b.name)return toast('Введите имя');if(b.role==='manager'&&!b.mgr)return toast('Выберите, кто он в учёте');
   try{if(!id){await staffCall(Object.assign({action:'create',email:$('#sf2').value.trim(),password:pw},b))}else{await staffCall(Object.assign({action:'update',id,active:$('#sf6').value==='1'},b,pw?{password:pw}:{}))}closeM();toast('Сохранено');staffLoad()}catch(e){toast(e.message)}},
