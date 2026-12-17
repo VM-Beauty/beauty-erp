@@ -218,7 +218,7 @@ async function save(col,o){o.id=o.id||uid();if(col!=='settings'&&col!=='rates'&&
  if(col!=='rates'&&col!=='settings')setTimeout(()=>loadAll(true),1500);return o}
 async function del(col,id){S[col]=S[col].filter(x=>x.id!==id);render();try{const {error}=await SB.from(col).delete().eq('id',id);if(error)throw error}catch(e){toast('Не удалилось: '+(e&&e.message||''))}}
 async function nextNo(){try{const {data,error}=await SB.rpc('next_order_no');if(!error&&data)return data}catch(e){}return S.orders.reduce((a,o)=>Math.max(a,+o.no||0),0)+1}
-const BUILD_ID='20261217162934',BUILD=BUILD_ID;let VER_ASK=0;
+const BUILD_ID='20261217163408',BUILD=BUILD_ID;let VER_ASK=0;
 async function verCheck(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=/BUILD_ID='(\d+)'/.exec(await r.text());if(!m||m[1]===BUILD||m[1]==='0')return;if(!document.querySelector('.ov.on')){location.replace(location.pathname+'?v='+m[1]+location.hash);return}if(!VER_ASK){VER_ASK=1;const b=document.createElement('div');b.className='verbar';b.innerHTML='Вышла новая версия ERP <button class="btn s p">Обновить</button>';b.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(b)}}catch(e){}}
 async function loadAll(quiet){
  try{const res=await Promise.all(COLS.map(c=>SB.from(c).select('id,data').limit(10000)));
@@ -788,13 +788,30 @@ function credAdv(id){const os=S.orders.filter(o=>o.clientId===id&&o.status!=='ca
  const Lv=L[lv],lim=avg*Lv.k,pct=lim>0?d/lim*100:0,col=pct>100?'var(--bad)':pct>70?'var(--warn)':'var(--ok)';
  const nx=[];if(lv===0){if(n<3)nx.push(`ещё ${3-n} ${3-n===1?'заказ':'заказа'}`);if(age<60)nx.push(`проработать ещё ${60-age} дней`);if(oldO.length)nx.push('закрыть долг старше 30 дней');else if(clean!==null&&clean<75)nx.push(`${75-clean} дн. без просрочек`)}
  else if(lv===1){if(n<6)nx.push(`ещё ${6-n} заказ(а/ов)`);if(!big)nx.push(`оборот от 3 000 $ (сейчас ${som(turn)}) или тип «Клиника»`);if(pay===null||pay>20)nx.push('платить в среднем быстрее 20 дней');if(oldO.length)nx.push('закрыть долг старше 30 дней');else if(clean!==null&&clean<75)nx.push(`${75-clean} дн. без просрочек`)}
+ const rh=rhythm(id),pdts=[...new Set(S.payments.filter(p=>p.clientId===id&&(+p.usd||0)>0).map(p=>p.date))].sort(),pgap=pdts.length>1?Math.round(dd(pdts[0],pdts[pdts.length-1])/(pdts.length-1)):null,lastP=pdts.length?pdts[pdts.length-1]:'';
+ const h6=addDays(t,-182);let lates=0;S.payments.forEach(p=>{if(p.clientId!==id||!p.orderId||p.date<h6)return;const o=os.find(x=>x.id===p.orderId);if(o&&dd(o.date,p.date)>30)lates++});lates+=oldO.length;
+ const sc1=(pay===null?(n?(d>.009?0:15):0):pay<=7?30:pay<=14?24:pay<=21?16:pay<=30?8:0)+(lates===0?10:lates===1?5:0);
+ const sc2=!n?10:pct<=30?20:pct<=50?15:pct<=70?10:pct<=100?5:0;
+ const sc3=(age>=180?8:age>=90?6:age>=60?4:age>=30?2:0)+(n>=10?7:n>=6?5:n>=3?3:n>=1?1:0);
+ const mset=new Set(os.filter(o=>o.date>=h6).map(o=>o.date.slice(0,7))),mden=Math.max(1,Math.min(6,first?Math.floor(dd(first,t)/30)+1:1)),sc4=n?Math.round(Math.min(1,mset.size/mden)*15):0;
+ const sc5=c.type==='Клиника'?10:5;
+ const SC=sc1+sc2+sc3+sc4+sc5,gr=SC>=80?['Отлично','#2fbf71']:SC>=60?['Хорошо','var(--acc)']:SC>=40?['Средне','var(--warn)']:['Риск','var(--bad)'];
+ const bar=(l,v,m,h)=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) 120px 54px;gap:10px;align-items:center;padding:4px 0;font-size:13px"><span>${l}<div class="mute" style="font-size:11.5px">${h}</div></span><div style="height:7px;border-radius:4px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${v/m*100}%;background:${v/m>=.75?'#2fbf71':v/m>=.4?'var(--warn)':'var(--bad)'}"></i></div><b style="text-align:right">${v}/${m}</b></div>`;
+ const scoreHtml=`<div style="display:flex;gap:16px;align-items:center;margin:4px 0 10px"><div style="width:74px;height:74px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(${gr[1]} ${SC*3.6}deg,var(--line) 0)"><div style="width:58px;height:58px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:22px;font-weight:800">${SC}</div></div><div><div style="font-size:18px;font-weight:800;color:${gr[1]}">${gr[0]}</div><div class="mute" style="font-size:12px">Оценка клиента из 100. 80+ отлично, 60–79 хорошо, 40–59 средне, ниже 40 риск.</div></div></div>
+ ${bar('Дисциплина оплаты',sc1,40,(pay===null?'оплат ещё не было':'платит через '+pay+' дн.')+' · просрочек за 6 мес.: '+lates)}
+ ${bar('Загрузка лимита',sc2,20,n?'занято '+pct.toFixed(0)+'% лимита':'заказов ещё нет')}
+ ${bar('Стаж',sc3,15,(first?age+' дн.':'нет заказов')+' · '+n+' заказ(ов)')}
+ ${bar('Регулярность',sc4,15,'заказы в '+mset.size+' из '+mden+' последних мес.')}
+ ${bar('Тип клиента',sc5,10,c.type||'не указан')}`;
+ const freq=`${row('Заказывает',rh&&rh.n>1?'примерно раз в '+rh.avg+' дн.'+(rh.due?` <span class="warnc">(пора, последний ${rh.since} дн. назад)</span>`:''):n?'1 заказ, частоты пока нет':'—')}${row('Платит',pgap!==null?'примерно раз в '+pgap+' дн. · последняя оплата '+dfmt(lastP):lastP?'1 оплата, '+dfmt(lastP):'оплат ещё не было')}`;
  const steps=L.map((x,i)=>`<div style="flex:1;text-align:center;padding:8px 4px;border-radius:10px;font-weight:700;font-size:13px;${i===lv?`background:${x.col};color:#fff`:'background:var(--line);color:var(--mute)'}">${x.n}</div>`).join('');
- return`<div class="card" style="background:var(--bg);margin:12px 0"><h2 style="margin-bottom:2px">Уровень доверия</h2><p class="mute" style="font-size:12px;margin:0 0 10px">Видно только вам. Только для информации, ничего не блокирует.</p>
+ return`<div class="card" style="background:var(--bg);margin:12px 0"><h2 style="margin-bottom:2px">Оценка и уровень доверия</h2><p class="mute" style="font-size:12px;margin:0 0 10px">Видно только вам. Только для информации, ничего не блокирует.</p>
+ ${scoreHtml}
  <div style="display:flex;gap:6px;margin-bottom:10px">${steps}</div>
  ${row('Рекомендуемый срок оплаты',Lv.term)}
  ${row(`Лимит долга (${String(Lv.k).replace('.',',')} ср. заказа)`,n?som(lim):'после первого заказа')}
  ${n?`${row('Занято лимита',`<span style="color:${col}">${somD(d)} · ${pct.toFixed(0)}%</span>`)}<div style="height:8px;border-radius:4px;background:var(--line);margin:6px 0 4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100,pct)}%;background:${col}"></i></div>`:''}
- ${neutral}
+ ${freq}${neutral}
  <div style="margin-top:10px;font-size:13px"><b>Почему ${Lv.n.toLowerCase()}:</b> ${why.join('; ')}${down?`; <span class="bad">${down}</span>`:''}.</div>
  ${lv<2?`<div style="margin-top:6px;font-size:13px"><b>До уровня «${L[lv+1].n}»:</b> ${nx.length?nx.join(', '):'условия выполнены, уровень обновится автоматически'}.</div>`:'<div style="margin-top:6px;font-size:13px" class="okc"><b>Высший уровень.</b> Держится, пока нет просрочек больше 30 дней.</div>'}
  <p class="mute" style="font-size:12px;margin:8px 0 0">Совет: скидка 2–3% за предоплату ускоряет оплаты.</p></div>`}
