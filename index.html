@@ -218,7 +218,7 @@ async function save(col,o){o.id=o.id||uid();if(col!=='settings'&&col!=='rates'&&
  if(col!=='rates'&&col!=='settings')setTimeout(()=>loadAll(true),1500);return o}
 async function del(col,id){S[col]=S[col].filter(x=>x.id!==id);render();try{const {error}=await SB.from(col).delete().eq('id',id);if(error)throw error}catch(e){toast('Не удалилось: '+(e&&e.message||''))}}
 async function nextNo(){try{const {data,error}=await SB.rpc('next_order_no');if(!error&&data)return data}catch(e){}return S.orders.reduce((a,o)=>Math.max(a,+o.no||0),0)+1}
-const BUILD_ID='20261217163408',BUILD=BUILD_ID;let VER_ASK=0;
+const BUILD_ID='20261217163421',BUILD=BUILD_ID;let VER_ASK=0;
 async function verCheck(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=/BUILD_ID='(\d+)'/.exec(await r.text());if(!m||m[1]===BUILD||m[1]==='0')return;if(!document.querySelector('.ov.on')){location.replace(location.pathname+'?v='+m[1]+location.hash);return}if(!VER_ASK){VER_ASK=1;const b=document.createElement('div');b.className='verbar';b.innerHTML='Вышла новая версия ERP <button class="btn s p">Обновить</button>';b.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(b)}}catch(e){}}
 async function loadAll(quiet){
  try{const res=await Promise.all(COLS.map(c=>SB.from(c).select('id,data').limit(10000)));
@@ -773,7 +773,7 @@ function openOrder(id){const o=S.orders.find(x=>x.id===id);if(!o)return;const c=
 const LIMV=()=>!!(PROF&&PROF.id==='abaf77c3-1db1-402b-9d75-ebe81b35500c');
 function credAdv(id){const os=S.orders.filter(o=>o.clientId===id&&o.status!=='cancel'),n=os.length,d=Math.max(0,K.debt[id]||0),t=today(),c=CL(id);
  const avg=n?os.reduce((a,o)=>a+o.total,0)/n:0,first=K.first[id],age=first?dd(first,t):0,turn=K.turn[id]||0;
- let w=0,ws=0,lastLate='';S.payments.forEach(p=>{if(p.clientId!==id||!p.orderId)return;const o=os.find(x=>x.id===p.orderId);if(!o)return;const u=+p.usd||0;if(u<=0)return;const dl=Math.max(0,dd(o.date,p.date));w+=dl*u;ws+=u;if(dl>30&&p.date>lastLate)lastLate=p.date});const pay=ws?Math.round(w/ws):null;
+ let w=0,ws=0,lastLate='';S.payments.forEach(p=>{if(p.clientId!==id||!p.orderId)return;const o=os.find(x=>x.id===p.orderId);if(!o)return;const u=+p.usd||0;if(u<=0)return;const dl=Math.max(0,dd(o.date,p.date));w+=dl*u;ws+=u;if(dl>30&&p.date>lastLate)lastLate=p.date});os.forEach(o=>{const u=K.ost[o.id]||0;if(u>.009){w+=dd(o.date,t)*u;ws+=u}});const pay=ws?Math.round(w/ws):null;
  const oldO=os.filter(o=>(K.ost[o.id]||0)>.009&&dd(o.date,t)>30),old=oldO.reduce((a,o)=>a+K.ost[o.id],0);if(oldO.length)lastLate=t;
  const clean=lastLate?dd(lastLate,t):null;
  const row=(l,v)=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)"><span class="mute">${l}</span><b style="text-align:right">${v}</b></div>`;
@@ -803,7 +803,7 @@ function credAdv(id){const os=S.orders.filter(o=>o.clientId===id&&o.status!=='ca
  ${bar('Стаж',sc3,15,(first?age+' дн.':'нет заказов')+' · '+n+' заказ(ов)')}
  ${bar('Регулярность',sc4,15,'заказы в '+mset.size+' из '+mden+' последних мес.')}
  ${bar('Тип клиента',sc5,10,c.type||'не указан')}`;
- const freq=`${row('Заказывает',rh&&rh.n>1?'примерно раз в '+rh.avg+' дн.'+(rh.due?` <span class="warnc">(пора, последний ${rh.since} дн. назад)</span>`:''):n?'1 заказ, частоты пока нет':'—')}${row('Платит',pgap!==null?'примерно раз в '+pgap+' дн. · последняя оплата '+dfmt(lastP):lastP?'1 оплата, '+dfmt(lastP):'оплат ещё не было')}`;
+ const freq=`${row('Заказывает',rh&&rh.n>1?'примерно раз в '+rh.avg+' дн.'+(rh.due?` <span class="warnc">(пора, последний ${rh.since} дн. назад)</span>`:''):n?(n>1?'все заказы в один день, частоты пока нет':'1 заказ, частоты пока нет'):'—')}${row('Платит',pgap!==null?'примерно раз в '+pgap+' дн. · последняя оплата '+dfmt(lastP):lastP?'1 оплата, '+dfmt(lastP):'оплат ещё не было')}`;
  const steps=L.map((x,i)=>`<div style="flex:1;text-align:center;padding:8px 4px;border-radius:10px;font-weight:700;font-size:13px;${i===lv?`background:${x.col};color:#fff`:'background:var(--line);color:var(--mute)'}">${x.n}</div>`).join('');
  return`<div class="card" style="background:var(--bg);margin:12px 0"><h2 style="margin-bottom:2px">Оценка и уровень доверия</h2><p class="mute" style="font-size:12px;margin:0 0 10px">Видно только вам. Только для информации, ничего не блокирует.</p>
  ${scoreHtml}
