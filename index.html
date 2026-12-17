@@ -218,7 +218,7 @@ async function save(col,o){o.id=o.id||uid();if(col!=='settings'&&col!=='rates'&&
  if(col!=='rates'&&col!=='settings')setTimeout(()=>loadAll(true),1500);return o}
 async function del(col,id){S[col]=S[col].filter(x=>x.id!==id);render();try{const {error}=await SB.from(col).delete().eq('id',id);if(error)throw error}catch(e){toast('Не удалилось: '+(e&&e.message||''))}}
 async function nextNo(){try{const {data,error}=await SB.rpc('next_order_no');if(!error&&data)return data}catch(e){}return S.orders.reduce((a,o)=>Math.max(a,+o.no||0),0)+1}
-const BUILD_ID='20261217164434',BUILD=BUILD_ID;let VER_ASK=0;
+const BUILD_ID='20261217164905',BUILD=BUILD_ID;let VER_ASK=0;
 async function verCheck(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=/BUILD_ID='(\d+)'/.exec(await r.text());if(!m||m[1]===BUILD||m[1]==='0')return;if(!document.querySelector('.ov.on')){location.replace(location.pathname+'?v='+m[1]+location.hash);return}if(!VER_ASK){VER_ASK=1;const b=document.createElement('div');b.className='verbar';b.innerHTML='Вышла новая версия ERP <button class="btn s p">Обновить</button>';b.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(b)}}catch(e){}}
 async function loadAll(quiet){
  try{const res=await Promise.all(COLS.map(c=>SB.from(c).select('id,data').limit(10000)));
@@ -307,7 +307,7 @@ function render(){
  const ae=document.activeElement,aid=ae&&ae.id,pos=ae&&ae.selectionStart,y0=scrollY;
  $('#main').innerHTML=(legacy()?'<div class="banner">Часть данных внесена в сумах в прошлой версии. Теперь учёт ведётся в долларах. <button class="btn s" data-a="migOpen">Перевести в доллары</button></div>':'')+(MODE==='err'?'<div class="banner">Нет связи с базой. Проверьте интернет — данные обновятся сами.</div>':'')+VIEWS[r][1]();
  if(aid&&$('#'+aid)&&$('#main').contains($('#'+aid))){const e=$('#'+aid);e.focus();try{e.setSelectionRange(pos,pos)}catch(x){}}
- drawCharts();if(r==='refs'&&isOwner())staffLoad();if(!isOwner())hideMoney();if(r==='refs')collapsify();if(!NOPOS&&Math.abs(scrollY-y0)>2)scrollTo(0,y0)}
+ drawCharts();if(r==='refs'&&isOwner())staffLoad();if(!isOwner())hideMoney();collapsify($('#main'),r);if(!NOPOS&&Math.abs(scrollY-y0)>2)scrollTo(0,y0)}
 const MONEYRX=/себест|прибыл|маржа|наценк|закупк/i;
 function hideMoney(){const m=$('#main');m.querySelectorAll('table').forEach(t=>{const hr=t.tHead&&t.tHead.rows[0];if(hr){const idx=[];let c=0;[...hr.cells].forEach(h=>{if(MONEYRX.test(h.textContent))idx.push(c);c+=h.colSpan||1});if(idx.length)[...t.rows].forEach(row=>{let c=0;[...row.cells].forEach(td=>{if(idx.includes(c))td.style.display='none';c+=td.colSpan||1})})}
  [...t.tBodies].forEach(tb=>[...tb.rows].forEach(row=>{const f=row.cells[0];if(f&&MONEYRX.test(f.textContent)&&row.cells.length>1)row.style.display='none'}))});
@@ -316,12 +316,12 @@ window.addEventListener('hashchange',()=>{if(MST&&$('#ov').classList.contains('o
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',Math.max(2600,String(t).length*60))}
 let MST=false,SKIP=false,NOPOS=false;const POS={};
 let CST={};try{CST=JSON.parse(localStorage.getItem('cst')||'{}')}catch(e){}
-function collapsify(){$('#main').querySelectorAll('.card').forEach(c=>{const h=c.firstElementChild;if(!h||h.tagName!=='H2'||c.classList.contains('guide'))return;const key=h.textContent.replace(/\s*\(.*$/,'').trim();if(!key)return;const shut=key in CST?CST[key]:/^Товары/.test(key);
+function collapsify(root,pre){root.querySelectorAll('.card').forEach(c=>{const h=c.firstElementChild;if(!h||h.tagName!=='H2'||c.classList.contains('guide'))return;if(h.querySelector('.cpar'))return;const key=pre+':'+h.textContent.replace(/\s*[(·].*$/,'').replace(/\s*\d.*$/,'').trim();if(key.endsWith(':'))return;const shut=!!CST[key];
  h.style.cssText+=';display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;margin-bottom:0';h.setAttribute('role','button');h.setAttribute('aria-expanded',String(!shut));h.tabIndex=0;
- const ar=document.createElement('span');ar.textContent='▾';ar.style.cssText='font-size:18px;color:var(--mute);transition:transform .2s;flex:none;width:28px;text-align:center';h.appendChild(ar);
+ const ar=document.createElement('span');ar.className='cpar';ar.textContent='▾';ar.style.cssText='font-size:18px;color:var(--mute);transition:transform .2s;flex:none;width:28px;text-align:center';h.appendChild(ar);
  const set=v=>{[...c.children].forEach(x=>{if(x!==h)x.hidden=v});ar.style.transform=v?'rotate(-90deg)':'';h.setAttribute('aria-expanded',String(!v));h.style.marginBottom=v?'0':'10px'};set(shut);
- const tg=e=>{if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();const v=!(CST[key]??shut);CST[key]=v;try{localStorage.setItem('cst',JSON.stringify(CST))}catch(x){}set(v)};h.addEventListener('click',tg);h.addEventListener('keydown',tg)})}
-function modal(h){$('#sheet').innerHTML=h;$('#ov').classList.add('on');if(!MST){try{history.pushState({m:1},'')}catch(e){}MST=true}}
+ const tg=e=>{if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();const v=!(CST[key]??shut);CST[key]=v;try{localStorage.setItem('cst',JSON.stringify(CST))}catch(x){}set(v);if(!v&&c.querySelector('.fig')&&typeof drawCharts==='function')drawCharts()};h.addEventListener('click',tg);h.addEventListener('keydown',tg)})}
+function modal(h){$('#sheet').innerHTML=h;$('#ov').classList.add('on');try{collapsify($('#sheet'),'m')}catch(e){}if(!MST){try{history.pushState({m:1},'')}catch(e){}MST=true}}
 function closeM(){$('#ov').classList.remove('on');D=null;if(MST){const hh=location.hash;setTimeout(()=>{if(!MST||$('#ov').classList.contains('on'))return;MST=false;if(location.hash===hh){SKIP=true;history.back()}},60)}}
 addEventListener('popstate',()=>{if(SKIP){SKIP=false;return}if(MST){MST=false;$('#ov').classList.remove('on');D=null}});
 addEventListener('scroll',()=>{if(!NOPOS)POS[location.hash||'#']=scrollY},{passive:true});
