@@ -229,7 +229,7 @@ async function save(col,o){o.id=o.id||uid();if(col!=='settings'&&col!=='rates'&&
  if(col!=='rates'&&col!=='settings')setTimeout(()=>loadAll(true),1500);return o}
 async function del(col,id){S[col]=S[col].filter(x=>x.id!==id);render();try{const {error}=await SB.from(col).delete().eq('id',id);if(error)throw error}catch(e){toast('Не удалилось: '+(e&&e.message||''))}}
 async function nextNo(){try{const {data,error}=await SB.rpc('next_order_no');if(!error&&data)return data}catch(e){}return S.orders.reduce((a,o)=>Math.max(a,+o.no||0),0)+1}
-const BUILD_ID='20261218114451',BUILD=BUILD_ID;let VER_ASK=0;
+const BUILD_ID='20261218122720',BUILD=BUILD_ID;let VER_ASK=0;
 async function verCheck(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=/BUILD_ID='(\d+)'/.exec(await r.text());if(!m||m[1]===BUILD||m[1]==='0')return;if(!document.querySelector('.ov.on')){location.replace(location.pathname+'?v='+m[1]+location.hash);return}if(!VER_ASK){VER_ASK=1;const b=document.createElement('div');b.className='verbar';b.innerHTML='Вышла новая версия ERP <button class="btn s p">Обновить</button>';b.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(b)}}catch(e){}}
 async function loadAll(quiet){
  try{const res=await Promise.all(COLS.map(c=>SB.from(c).select('id,data').limit(10000)));
@@ -774,7 +774,7 @@ async function saveDoc(){const k=D.kind,c=cfg();
   if(!cid)return toast('Выберите клиента');
   const bu=D.pays.filter(p=>p.m===BON).reduce((a,p)=>a+p.a,0);if(bu>(cid==='__pending'?0:K.bon[cid]||0)+.009)return toast('Бонусов недостаточно: доступно '+som(K.bon[cid]||0));
   const oc=orderCalc(),base2=ls.reduce((a,l)=>ND(l)?a:a+l.qty*l.price*(1-ld(l)/100),0),f=base2?Math.max(0,base2-oc.disc)/base2:1,netU=l=>l.price*(1-ld(l)/100)*(ND(l)?1:f);
-  for(const l of ls){const mp=+P(l.pid).minp||0;if(mp&&netU(l)<mp-.005)return toast(`${P(l.pid).name}: цена со скидкой ${som(netU(l))} ниже минимальной ${som(mp)}`)}
+  if(!LIMV())for(const l of ls){const mp=+P(l.pid).minp||0;if(mp&&netU(l)<mp-.005)return toast(`${P(l.pid).name}: цена со скидкой ${som(netU(l))} ниже минимальной ${som(mp)}`)}
   if(cid==='__pending'){const cl=await save('clients',NEWCL);if(cl.__err)return;cid=cl.id}
   if(D.editId){const o0=S.orders.find(x=>x.id===D.editId);if(!o0)return toast('Заказ не найден');const cuOf=pid=>{const it=(o0.items||[]).find(i=>i.pid===pid);return it&&it.cu!=null?it.cu:(K.avg[pid]||0)};const pd=K.paid[o0.id]||0;if(pd-oc.total>.009&&!confirm(`Оплачено ${som(pd)}, а новая сумма заказа ${som(oc.total)}. Сохранить? Переплату нужно будет вернуть клиенту или удалить лишнюю оплату.`))return;
    const no2=Object.assign({},o0,{date:D.date,clientId:cid,wh:D.wh,loc:D.loc||'',items:ls.map(l=>({pid:l.pid,qty:l.qty,price:l.price,d:ld(l),net:netU(l),cu:cuOf(l.pid)})),sub:oc.sub,disc:oc.disc,total:oc.total,mgr:D.mgr||o0.mgr||CL(cid).mgr||'',cbE:oc.total*(+CL(cid).cb||0)/100,due:D.due||'',note:D.note,rate:D.rate,edAt:Date.now(),edBy:PROF&&PROF.id||'',edN:PROF&&PROF.name||''});
