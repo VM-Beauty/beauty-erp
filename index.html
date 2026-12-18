@@ -96,6 +96,7 @@ b.addEventListener('click',()=>{const o=tgt(),get=()=>o?o.scrollTop:scrollY,set=
 .ov{padding:0;align-items:flex-start}.sheet{height:auto}.sheet{border-radius:0;min-height:100vh;padding:14px 12px 24px;width:100%}
 #cf{padding:16px;align-items:center}.pimgw{gap:10px!important}.pimv{width:96px!important;height:96px!important}
 .stack td{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:10px;padding-inline-start:0;align-items:baseline}.stack td::before{float:none;width:auto;margin:0}.stack td.t0,.stack td[data-l=""]{display:block}
+.stack tr{padding-block:14px;border-bottom:0}.stack tr+tr{border-top:3px solid color-mix(in srgb,var(--acc) 55%,var(--line))}
 .stack td.t0{padding-inline-start:0;font-weight:700;font-size:15px}.stack td.t0::before{display:none}.stack td[data-l=""]{padding-inline-start:0}.stack td[data-l=""]::before{display:none}
 .rail{overflow:visible;padding:4px 2px calc(4px + env(safe-area-inset-bottom))}.nav{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;gap:0}.nav a{min-width:0;padding:6px 0;font-size:10.5px;border-radius:8px}.nav a.on{box-shadow:inset 0 3px 0 var(--brand)}.nav .nl{display:none}.nav .ns{display:block}main{padding-bottom:84px}#cfs{min-height:0;border-radius:16px;padding:18px}
 .sh h1{font-size:19px}
@@ -140,13 +141,13 @@ input,select{min-height:44px}
 .stb{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}@media(max-width:900px){.stb{grid-template-columns:repeat(3,1fr)}}.stb .btn{width:100%;margin:0!important}
 .kpis.stk .kpi small{display:block;margin-bottom:8px}.kv{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:4px}.kv span{font-size:12.5px;font-weight:600;opacity:.7}.kv b{font-size:19px;font-weight:800;white-space:nowrap}
 @media(max-width:600px){.stb{display:grid;grid-template-columns:1fr 1fr;width:100%}.stb .btn{white-space:normal;line-height:1.2;text-align:center;padding:8px 6px;font-size:14px}.kpis.stk .kpi.hl{grid-column:1/-1}.kpis.stk .kpi:not(.hl) .kv{display:block}.kpis.stk .kpi:not(.hl) .kv b{display:block;font-size:16px}.kpis.stk .kpi:not(.hl) .kv+.kv{margin-top:8px}.segx .seg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}.segx .seg::-webkit-scrollbar{display:none}.segx .seg button{flex:0 0 auto;white-space:nowrap}.segw .seg{display:grid;grid-template-columns:repeat(3,1fr)}.segw .seg button{padding:6px 4px;font-size:12.5px;white-space:nowrap}}
-#prt{display:none}
-@media print{@page{size:A4;margin:14mm}html,body{background:#fff!important}body>*:not(#prt){display:none!important}#prt{display:block;color:#000;font:11pt/1.45 Manrope,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#prt{display:none;color:#000;background:#fff;font:11pt/1.45 Manrope,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}#prt.pdf{display:block}
 #prt .pr-h{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:12px}#prt .pr-t{font-size:20pt;font-weight:800}
 #prt table{width:100%;border-collapse:collapse;margin-bottom:12px}#prt td,#prt th{color:#000}#prt .pr-c td{padding:2px 8px 2px 0;border:0}#prt .pr-c td:first-child{color:#555;width:95px}
 #prt .pr-tb th,#prt .pr-tb td{border:1px solid #999;padding:4px 6px;font-size:10.5pt}#prt .pr-tb th{background:#eee;text-align:left}#prt .r{text-align:right;white-space:nowrap}
 #prt .pr-s{width:auto;margin-left:auto}#prt .pr-s td{padding:2px 0 2px 28px;border:0;text-align:right}#prt .pr-s .b td{font-weight:800;font-size:13pt;border-top:1px solid #000;padding-top:4px}
-#prt .pr-sg{display:flex;justify-content:space-between;gap:30px;margin-top:48px}#prt .pr-sg small{color:#555}}
+#prt .pr-sg{display:flex;justify-content:space-between;gap:30px;margin-top:48px}#prt .pr-sg small{color:#555}
+@media print{@page{size:A4;margin:14mm}html,body{background:#fff!important}body>*:not(#prt){display:none!important}#prt{display:block}}
 </style>
 <script>
 const $=s=>document.querySelector(s);
@@ -229,7 +230,7 @@ async function save(col,o){o.id=o.id||uid();if(col!=='settings'&&col!=='rates'&&
  if(col!=='rates'&&col!=='settings')setTimeout(()=>loadAll(true),1500);return o}
 async function del(col,id){S[col]=S[col].filter(x=>x.id!==id);render();try{const {error}=await SB.from(col).delete().eq('id',id);if(error)throw error}catch(e){toast('Не удалилось: '+(e&&e.message||''))}}
 async function nextNo(){try{const {data,error}=await SB.rpc('next_order_no');if(!error&&data)return data}catch(e){}return S.orders.reduce((a,o)=>Math.max(a,+o.no||0),0)+1}
-const BUILD_ID='20261218160009',BUILD=BUILD_ID;let VER_ASK=0;
+const BUILD_ID='20261218160530',BUILD=BUILD_ID;let VER_ASK=0;
 async function verCheck(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=/BUILD_ID='(\d+)'/.exec(await r.text());if(!m||m[1]===BUILD||m[1]==='0')return;if(!document.querySelector('.ov.on')){location.replace(location.pathname+'?v='+m[1]+location.hash);return}if(!VER_ASK){VER_ASK=1;const b=document.createElement('div');b.className='verbar';b.innerHTML='Вышла новая версия ERP <button class="btn s p">Обновить</button>';b.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(b)}}catch(e){}}
 async function loadAll(quiet){
  try{const res=await Promise.all(COLS.map(c=>SB.from(c).select('id,data').limit(10000)));
@@ -445,7 +446,7 @@ function actPrint(){const c=CL(ACT.id),a=actData(ACT.id,ACT.f,ACT.t);let p=$('#p
  p.innerHTML=`<div class="pr-h"><div style="display:flex;gap:12px;align-items:center"><img src="logos/vm-192.png" width="52" height="52" alt=""><div><div style="font-weight:800">VM Beauty</div><div class="pr-t">Акт сверки</div><div>за период ${dfmt(ACT.f)} — ${dfmt(ACT.t)}</div></div></div><div style="text-align:right">Клиент: <b>${esc(c.name)}</b>${c.clinic?'<br>'+esc(c.clinic):''}${c.phone?'<br>'+esc(c.phone):''}<br>Менеджер: ${esc(mgn(c.mgr))}</div></div>
  <p>Сальдо на ${dfmt(ACT.f)}: <b>${sal(a.open)}</b></p><table class="pr-tb"><thead><tr><th>Дата</th><th>Документ</th><th>Отгружено, $</th><th>Оплата / возврат, $</th><th>Сальдо, $</th></tr></thead><tbody>${a.rows.map(e=>`<tr><td>${dfmt(e.d)}</td><td>${esc(e.t)}</td><td class="r">${e.dr?fmt(e.dr):''}</td><td class="r">${e.cr?fmt(e.cr):''}</td><td class="r">${fmt(e.b)}</td></tr>`).join('')}<tr><td></td><td><b>Итого за период</b></td><td class="r"><b>${fmt(a.dr)}</b></td><td class="r"><b>${fmt(a.cr)}</b></td><td></td></tr></tbody></table>
  <p style="margin-top:12px">Сальдо на ${dfmt(ACT.t)}: <b>${sal(a.close)}</b></p><div style="display:flex;justify-content:space-between;margin-top:40px"><div>Поставщик ____________________</div><div>Клиент ____________________</div></div>`;
- const t=document.title;document.title='Акт сверки — '+c.name;setTimeout(()=>{try{window.print()}catch(e){toast('Печать недоступна в этом окне')}document.title=t},60)}
+ return toPdf('Акт сверки — '+c.name)}
 async function phoneOwner(ph,skip){try{const {data}=await SB.rpc('phone_owner',{d:ph,skip:skip||''});const x=data&&data[0];return x?{name:x.name+(x.mgr?' (менеджер '+mgn(x.mgr)+')':'')}:null}catch(e){return null}}
 function moveClients(){const ms=cfg().mgrs;modal(`<div class="sh"><h1>Передать клиентов</h1><button class="x" data-a="close">×</button></div><div class="f"><div><label for="mvf">От менеджера</label><select id="mvf" data-ch="mvList"><option value="">— без менеджера —</option>${opts(ms.map(m=>[m.id,m.n]),ms[0]&&ms[0].id)}</select></div><div><label for="mvt">Кому</label><select id="mvt">${opts(ms.map(m=>[m.id,m.n]),'')}</select></div></div><label style="display:flex;gap:8px;align-items:center;margin:6px 0 10px"><input type="checkbox" id="mvo" checked style="width:auto;min-height:0"> Передать вместе с заказами и оплатами этих клиентов</label><p class="mute" style="font-size:13px;margin-top:-4px">Если галочку снять, заказы останутся за прежним менеджером, а новый не увидит долг клиента.</p><div id="mvl"></div><div class="foot"><button class="btn" data-a="close">Отмена</button><button class="btn p" data-a="mvSave">Передать</button></div>`);I.mvList($('#mvf'))}
 const LAT=n=>/^[A-Za-z][A-Za-z .'`ʻʼ-]*$/.test(n);
@@ -943,6 +944,16 @@ function viewDoc(key){const[t,id]=key.split('|'),col={Приход:'receipts',П
  ${t==='Приход'?`<div class="scroll"><table class="stack"><thead><tr><th>Товар</th><th class="n">Кол-во</th><th class="n">Себест. за шт</th><th class="n">Цена продажи за шт</th><th class="n">Сумма по себест.</th><th class="n">Сумма по цене</th><th class="n">Наценка</th></tr></thead><tbody>${r.items.map(i=>{const pr=+P(i.pid).price||0;return`<tr><td>${esc(P(i.pid).name)}</td><td class="n">${i.qty} шт</td><td class="n">${som(i.cu)}</td><td class="n">${som(pr)}</td><td class="n">${som(i.qty*i.cu)}</td><td class="n">${som(i.qty*pr)}</td><td class="n">${mk(i.cu,pr)}</td></tr>`}).join('')}</tbody></table></div><div class="kpis" style="margin-top:12px">${kpi('По себестоимости',som(rCost(r)))}${kpi('По цене продажи',som(rSale(r)),'',1)}${kpi('Наценка',mk(rCost(r),rSale(r)))}</div>${r.extra?`<p class="mute" style="font-size:13px">В себестоимость включены доставка и таможня: ${som(r.extra)}</p>`:''}${r.paid?`<p>Оплачено при приходе: ${fmt(r.paid)} ${cur(r.paidM)==='USD'?'$':'сум'} (${esc(r.paidM)})</p>`:''}`:`<table><tr><th>Товар</th><th class="n">Кол-во</th>${r.items[0]&&r.items[0].cu!=null?'<th class="n">Себест., $</th>':''}</tr>${r.items.map(i=>`<tr><td>${esc(P(i.pid).name)}</td><td class="n">${i.qty} шт</td>${i.cu!=null?`<td class="n">${fmt(i.cu)}</td>`:''}</tr>`).join('')}</table>${r.total?`<p><b>Итого: ${som(r.total)}</b></p>`:''}`}
  <div class="foot"><button class="btn" style="color:var(--bad)" data-a="delDoc" data-id="${col}|${id}">Удалить документ</button></div>`)}
 
+/* ---------- PDF: real file instead of window.print (print does nothing in phone apps and in-app browsers) ---------- */
+let H2P=null;const h2p=()=>H2P||(H2P=new Promise((ok,no)=>{if(window.html2pdf)return ok();const s=document.createElement('script');s.src='html2pdf.bundle.min.js';s.onload=ok;s.onerror=()=>{H2P=null;no(new Error('Не удалось загрузить модуль PDF. Проверьте интернет.'))};document.head.appendChild(s)}));
+const TRL={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya',ў:'o',қ:'q',ғ:'g',ҳ:'h'};
+const pdfName=t=>(String(t).toLowerCase().replace(/[а-яёўқғҳ]/g,c=>TRL[c]).replace(/№/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'document')+'.pdf';
+async function toPdf(title){const p=$('#prt'),fn=pdfName(title);toast('Готовлю PDF…');
+ try{await h2p();p.classList.add('pdf');let blob;try{blob=await html2pdf().set({margin:[12,12,12,12],filename:fn,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,backgroundColor:'#fff',useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','.pr-sg','.pr-s']}}).from(p).outputPdf('blob')}finally{p.classList.remove('pdf')}
+  const file=new File([blob],fn,{type:'application/pdf'}),touch=matchMedia('(pointer:coarse)').matches;
+  if(touch&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title});return}catch(e){if(e&&e.name==='AbortError')return}}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('PDF сохранён: '+fn)}
+ catch(e){console.error(e);toast(e.message||'Не удалось сделать PDF');const t=document.title;document.title=title;setTimeout(()=>{try{window.print()}catch(_){}document.title=t},60)}}
 function printOrder(id){const o=S.orders.find(x=>x.id===id);if(!o)return;const c=CL(o.clientId),ps=S.payments.filter(p=>p.orderId===o.id&&+p.rate>1),R=+o.rate||(ps[0]&&+ps[0].rate)||cfg().rate;
  const z=n=>Math.round((+n||0)*R).toLocaleString('ru-RU')+' сум';
  let p=$('#prt');if(!p){p=document.createElement('div');p.id='prt';document.body.appendChild(p)}
@@ -952,7 +963,7 @@ function printOrder(id){const o=S.orders.find(x=>x.id===id);if(!o)return;const c
  <table class="pr-s"><tr><td>Подытог</td><td>${z(o.sub)}</td></tr>${o.disc?`<tr><td>Скидка на заказ</td><td>−${z(o.disc)}</td></tr>`:''}<tr class="b"><td>Итого к оплате</td><td>${z(o.total)}</td></tr><tr><td>Оплачено</td><td>${z(K.paid[o.id])}</td></tr><tr><td>Остаток долга</td><td>${z(K.ost[o.id])}</td></tr></table>
  ${o.note?`<p>Комментарий: ${esc(o.note)}</p>`:''}
  <div class="pr-sg"><div>Отпустил: ________________________<br><small>${esc(mgn(omg(o)))}</small></div><div>Принял: ________________________<br><small>${esc(c.name)}</small></div></div>`;
- const t=document.title;document.title='Заказ №'+o.no+' — '+c.name;setTimeout(()=>{try{window.print()}catch(e){toast('Печать недоступна в этом окне')}document.title=t},60)}
+ return toPdf('Счёт №'+o.no+' — '+c.name)}
 /* ---------- actions ---------- */
 let PO='';
 function openOrders(cid){return S.orders.filter(o=>o.clientId===cid&&o.status!=='cancel'&&K.ost[o.id]>=1).sort((a,b)=>(a.date+a.no).localeCompare(b.date+b.no))}
