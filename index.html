@@ -178,7 +178,7 @@ const LOGO={Payme:'logos/payme.png?v=2',Click:'logos/click.png?v=2',Paynet:'logo
 const mico=m=>LOGO[m]?`<img src="${LOGO[m]}" alt="" width="22" height="22" style="border-radius:6px;flex:none">`:`<span style="font-size:18px;line-height:1;width:22px;text-align:center;flex:none">${mi(m)}</span>`;
 const PMS={'Терминал (карта)':'Терминал'};
 const pmBtn=(m,on,act,id,lb)=>`<button type="button" class="${on?'on':''}" data-a="${act}" data-id="${esc(id)}" title="${esc(m)}"${LOGO[m]?' style="justify-content:center"':''}>${LOGO[m]?`<img src="${LOGO[m]}" alt="${esc(m)}" width="34" height="34" style="border-radius:8px">`:mico(m)+`<span>${esc(lb||PMS[m]||m)}</span>`}</button>`;
-const CTYPES=['Клиника','Врач дерматокосметолог','Косметолог с опытом, без образования','Эстетист'];
+const CTYPES=['Клиника','Врач дерматокосметолог','Косметолог с опытом, без образования','Начинающий косметолог','Эстетист'];
 const WH=[{id:'vm',n:'VM Beauty'},{id:'na',n:'Natural Aesthetic'}];
 const whn=id=>(WH.find(w=>w.id===id)||{}).n||'';
 const DEF={rate:12800,methods:[['Payme','UZS'],['Click','UZS'],['Paynet','UZS'],['Терминал (карта)','UZS'],['Перевод на карту','UZS'],['Наличные UZS','UZS'],['Наличные USD','USD']],expCats:['Аренда','Зарплата','Логистика','Реклама','Таможня','Связь','Налоги','Прочее'],woReasons:['Брак','Просрочка','Пробник','Бой','Инвентаризация']};
@@ -229,7 +229,7 @@ async function save(col,o){o.id=o.id||uid();if(col!=='settings'&&col!=='rates'&&
  if(col!=='rates'&&col!=='settings')setTimeout(()=>loadAll(true),1500);return o}
 async function del(col,id){S[col]=S[col].filter(x=>x.id!==id);render();try{const {error}=await SB.from(col).delete().eq('id',id);if(error)throw error}catch(e){toast('Не удалилось: '+(e&&e.message||''))}}
 async function nextNo(){try{const {data,error}=await SB.rpc('next_order_no');if(!error&&data)return data}catch(e){}return S.orders.reduce((a,o)=>Math.max(a,+o.no||0),0)+1}
-const BUILD_ID='20261218105407',BUILD=BUILD_ID;let VER_ASK=0;
+const BUILD_ID='20261218105837',BUILD=BUILD_ID;let VER_ASK=0;
 async function verCheck(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=/BUILD_ID='(\d+)'/.exec(await r.text());if(!m||m[1]===BUILD||m[1]==='0')return;if(!document.querySelector('.ov.on')){location.replace(location.pathname+'?v='+m[1]+location.hash);return}if(!VER_ASK){VER_ASK=1;const b=document.createElement('div');b.className='verbar';b.innerHTML='Вышла новая версия ERP <button class="btn s p">Обновить</button>';b.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(b)}}catch(e){}}
 async function loadAll(quiet){
  try{const res=await Promise.all(COLS.map(c=>SB.from(c).select('id,data').limit(10000)));
