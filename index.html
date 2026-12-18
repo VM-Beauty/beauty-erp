@@ -229,7 +229,7 @@ async function save(col,o){o.id=o.id||uid();if(col!=='settings'&&col!=='rates'&&
  if(col!=='rates'&&col!=='settings')setTimeout(()=>loadAll(true),1500);return o}
 async function del(col,id){S[col]=S[col].filter(x=>x.id!==id);render();try{const {error}=await SB.from(col).delete().eq('id',id);if(error)throw error}catch(e){toast('Не удалилось: '+(e&&e.message||''))}}
 async function nextNo(){try{const {data,error}=await SB.rpc('next_order_no');if(!error&&data)return data}catch(e){}return S.orders.reduce((a,o)=>Math.max(a,+o.no||0),0)+1}
-const BUILD_ID='20261218072908',BUILD=BUILD_ID;let VER_ASK=0;
+const BUILD_ID='20261218100020',BUILD=BUILD_ID;let VER_ASK=0;
 async function verCheck(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=/BUILD_ID='(\d+)'/.exec(await r.text());if(!m||m[1]===BUILD||m[1]==='0')return;if(!document.querySelector('.ov.on')){location.replace(location.pathname+'?v='+m[1]+location.hash);return}if(!VER_ASK){VER_ASK=1;const b=document.createElement('div');b.className='verbar';b.innerHTML='Вышла новая версия ERP <button class="btn s p">Обновить</button>';b.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(b)}}catch(e){}}
 async function loadAll(quiet){
  try{const res=await Promise.all(COLS.map(c=>SB.from(c).select('id,data').limit(10000)));
@@ -1044,7 +1044,7 @@ const I={om:e=>{F.om=e.value;render()},e2new:e=>{const n=$('#e2n');if(n){n.style
  y3:e=>{const u=$('#y3u');if(!u||!e)return;if(cur($('#y2').value)==='USD'){u.value='';return}const r=num($('#y4').value)||cfg().rate,a=num(e.value);u.value=a?r5(a/r):''},
  y3u:e=>{const r=num($('#y4').value)||cfg().rate,a=num(e.value);$('#y3').value=a?Math.round(a*r):''},
  y4:()=>I.y3($('#y3'))};
-document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const f=A[t.dataset.a];if(f){e.preventDefault();f(t.dataset.id,t)}});
+const BUSY=new Set();document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const k=t.dataset.a,f=A[k];if(!f)return;e.preventDefault();if(BUSY.has(k))return;const r=f(t.dataset.id,t);if(r&&typeof r.then==='function'){BUSY.add(k);t.disabled=true;t.style.opacity='.6';r.finally(()=>{BUSY.delete(k);t.disabled=false;t.style.opacity=''})}});
 document.addEventListener('input',e=>{const t=e.target.closest('[data-in]');if(t&&I[t.dataset.in])I[t.dataset.in](t)});
 document.addEventListener('change',e=>{const t=e.target.closest('[data-ch]');if(t&&I[t.dataset.ch])I[t.dataset.ch](t)});
 document.addEventListener('focusin',e=>{const t=e.target.closest&&e.target.closest('[data-in="cpq"]');if(t){CPO[t.dataset.p]=1;cpRes(t.dataset.p)}});
