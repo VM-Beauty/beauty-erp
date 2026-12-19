@@ -3,6 +3,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <title>Beauty ERP</title>
+<meta name="theme-color" content="#0e1113">
+<script>function applyTheme(t){const r=document.documentElement;if(t==="light"||t==="dark")r.dataset.theme=t;else delete r.dataset.theme;const d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=d?"#0e1113":"#f3f6f7"}let THEME="auto";try{THEME=localStorage.getItem("berp_theme")||"auto"}catch(e){}applyTheme(THEME);matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>applyTheme(THEME));</script>
 <link rel="icon" type="image/png" href="logos/vm-64.png">
 <link rel="apple-touch-icon" href="logos/vm-192.png">
 <meta name="claude:search" content="Простая ERP-система учёта косметологических препаратов: заказы с отгрузкой со склада, скидки, смешанная оплата, долги клиентов, приход, перемещение и списание товара, расходы и аналитика с прогнозом закупки. Похоже на Bills или упрощённый «Мой склад». Светлый интерфейс с ягодным акцентом, боковым меню на компьютере и нижним меню на телефоне.">
@@ -230,7 +232,7 @@ async function save(col,o){o.id=o.id||uid();if(col!=='settings'&&col!=='rates'&&
  if(col!=='rates'&&col!=='settings')setTimeout(()=>loadAll(true),1500);return o}
 async function del(col,id){S[col]=S[col].filter(x=>x.id!==id);render();try{const {error}=await SB.from(col).delete().eq('id',id);if(error)throw error}catch(e){toast('Не удалилось: '+(e&&e.message||''))}}
 async function nextNo(){try{const {data,error}=await SB.rpc('next_order_no');if(!error&&data)return data}catch(e){}return S.orders.reduce((a,o)=>Math.max(a,+o.no||0),0)+1}
-const BUILD_ID='20261219084813',BUILD=BUILD_ID;let VER_ASK=0;
+const BUILD_ID='20261219102425',BUILD=BUILD_ID;let VER_ASK=0;
 async function verCheck(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=/BUILD_ID='(\d+)'/.exec(await r.text());if(!m||m[1]===BUILD||m[1]==='0')return;if(!document.querySelector('.ov.on')){location.replace(location.pathname+'?v='+m[1]+location.hash);return}if(!VER_ASK){VER_ASK=1;const b=document.createElement('div');b.className='verbar';b.innerHTML='Вышла новая версия ERP <button class="btn s p">Обновить</button>';b.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(b)}}catch(e){}}
 async function loadAll(quiet){
  try{const res=await Promise.all(COLS.map(c=>SB.from(c).select('id,data').limit(10000)));
@@ -679,7 +681,8 @@ const GUIDE=[
 ['Справочники и настройки','',`<p>Здесь задаются курс доллара, способы оплаты, статьи расходов, причины списания, менеджеры, сотрудники и доступ, а также ведётся список товаров. Курс можно поставить вручную, и автообновление его не перезапишет.</p>`],
 ['Если что-то не так','ms',`<ul><li>Если данные не обновились, обновите страницу (на телефоне потяните вниз).</li><li>Если появилось «Не сохранилось», проверьте интернет и повторите.</li><li>Ошибочную оплату удалите крестиком в карточке клиента. Ошибочный заказ отмените или оформите по нему возврат.</li><li>Сотрудник забыл пароль: владелец задаёт новый в «Сотрудники и доступ».</li></ul>`]];
 const GOPEN=new Set();document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.g!=null){d.open?GOPEN.add(+d.dataset.g):GOPEN.delete(+d.dataset.g)}},true);
-function vHelp(){return`<div class="top"><h1>Помощь</h1></div>${guideCard()}`}
+const themeCard=()=>`<div class="card"><h2>Оформление</h2><p class="mute" style="font-size:13px;margin-top:-6px">Тема сохраняется на этом устройстве.</p><div class="seg" role="radiogroup" aria-label="Тема">${[['dark','Тёмная'],['light','Светлая'],['auto','Как в системе']].map(([k,l])=>`<button role="radio" aria-checked="${THEME===k}" class="${THEME===k?'on':''}" data-a="setTheme" data-id="${k}">${l}</button>`).join('')}</div></div>`;
+function vHelp(){return`<div class="top"><h1>Помощь</h1></div>${themeCard()}${guideCard()}`}
 const guideCard=()=>`<div class="card guide"><h2>Руководство по работе с ERP</h2><p class="mute" style="font-size:13px;margin-top:-6px">Нажмите на раздел, чтобы раскрыть.</p>${GUIDE.map((g,i)=>[g,i]).filter(([g])=>ROLE==='owner'||g[1].includes(ROLE==='stock'?'s':'m')||(ROLE==='office'&&g[0]==='Касса и расходы')).map(([[t,,h],i])=>`<details data-g="${i}"${GOPEN.has(i)?' open':''}><summary>${t}</summary><div class="gd">${h}</div></details>`).join('')}</div>`;
 const PARTN={vm:[['Малика',75],['Виталий',25]]};
 function capCard(){const cash=new Set(cfg().methods.map(m=>m[0])),ow=id=>S.orders.find(o=>o.id===id);
@@ -704,7 +707,7 @@ function priceCard(){const [f,t,pl]=dper('pc'),R=[],by={};
  ${R.length?`<h2 style="margin-top:16px">Заказы с изменённой ценой</h2><table class="stack"><thead><tr><th>Заказ</th><th>Кто оформил</th><th>Товар</th><th class="n">Розница</th><th class="n">Продано по</th><th class="n">Отклонение</th></tr></thead><tbody>${R.slice(0,50).map(x=>`<tr class="rw" data-a="openOrder" data-id="${x.o.id}"><td class="t0" data-l="">№${x.o.no} · ${dfmt(x.o.date)}<div class="mute" style="font-size:12px">${esc(CL(x.o.clientId).name)}</div></td><td data-l="Кто оформил">${esc(x.m)}</td><td data-l="Товар">${esc(P(x.i.pid).name)} × ${x.i.qty}</td><td class="n" data-l="Розница">${som(x.rp)}</td><td class="n" data-l="Продано по">${som(x.net)}</td><td class="n" data-l="Отклонение"><b>${pc(x.dv)}</b></td></tr>`).join('')}</tbody></table>${R.length>50?`<p class="mute" style="font-size:12px">Показаны последние 50 из ${R.length}.</p>`:''}`:''}
  <p class="mute" style="font-size:12px;margin-bottom:0">Розничная цена берётся из карточки товара сейчас. Если вы меняли прайс, старые заказы сравниваются с новой ценой.</p></div>`}
 function vRefs(){const c=cfg(),ri=c.ri,hist=[...S.rates].sort((a,b)=>String(b.id).localeCompare(String(a.id))).slice(0,10);
- return`<div class="top"><h1>Справочники</h1><button class="btn p" data-a="editProduct">+ Товар</button></div>${korCard()}${guideCard()}${LIMV()?capCard()+priceCard():''}
+ return`<div class="top"><h1>Справочники</h1><button class="btn p" data-a="editProduct">+ Товар</button></div>${korCard()}${themeCard()}${guideCard()}${LIMV()?capCard()+priceCard():''}
  <div class="grid"><div class="card"><h2>Курс доллара</h2><div class="kpi hl" style="margin-bottom:12px"><small>Действующий курс, сум за 1 $</small><b>${fmt(c.rate)}</b><small>${ri?`${dfmt(ri.id)} · ${esc(ri.bank||'')} · ${esc(ri.src||'')}`:'задан вручную'}</small></div>
  <p class="mute" style="font-size:13px">Курс берётся автоматически с сайта НБУ (курс покупки доллара) каждый день в 7:00. Курс, поставленный вручную, действует до следующего утра. Все оплаты и расходы в сумах пересчитываются в $ по курсу на момент операции.</p>
  <label for="rate">Поставить курс вручную на сегодня</label><div class="payr" style="grid-template-columns:1fr auto"><input id="rate" inputmode="decimal" placeholder="${fmt(c.rate)}"><button class="btn s" data-a="setRate">Сохранить</button></div>
@@ -995,6 +998,7 @@ function staffForm(p){p=p||{role:'manager',active:true};const n=!p.id;
  <p class="mute" style="font-size:13px">Для менеджера выберите, кто он в учёте: по этому полю он увидит своих клиентов, заказы и товар у себя. Пароль передайте сотруднику лично.</p>
  <div class="foot">${!n&&p.id!==(PROF&&PROF.id)?`<button class="btn" data-a="staffDel" data-id="${esc(p.id)}" style="color:var(--bad);margin-right:auto">Удалить сотрудника</button>`:''}<button class="btn" data-a="close">Отмена</button><button class="btn p" data-a="staffSave" data-id="${esc(p.id||'')}">Сохранить</button></div>`)}
 const A={close:closeM,logout,
+ setTheme:id=>{THEME=id;try{localStorage.setItem('berp_theme',THEME)}catch(x){}applyTheme(THEME);render()},
  oDs:v=>{const[i,d]=v.split('|');oPatch(i,{ds:d}).then(()=>openOrder(i))},
  editOrder:id=>{const o=S.orders.find(x=>x.id===id);if(!o)return;const ls=o.items.map(i=>({pid:i.pid,qty:i.qty,price:i.price,d:i.d||0,cost:0}));closeM();openDoc('order',{editId:o.id,editNo:o.no,clientId:o.clientId,wh:o.wh,loc:o.loc||'',mgr:o.mgr||'',date:o.date,lines:ls,od:+o.disc||0,odt:'s',due:o.due||'',note:o.note||'',rate:o.rate||cfg().rate})},
  repeatOrder:id=>{const o=S.orders.find(x=>x.id===id);if(!o)return;const c=CL(o.clientId),ls=o.items.filter(i=>P(i.pid).id&&!P(i.pid).arch).map(i=>({pid:i.pid,qty:i.qty,price:+P(i.pid).price||i.price,d:+c.disc||0,cost:0}));closeM();openDoc('order',{clientId:o.clientId,wh:o.wh,mgr:c.mgr||o.mgr||'',lines:ls});toast('Товары из заказа №'+o.no+' добавлены. Проверьте и проведите заказ.')},
