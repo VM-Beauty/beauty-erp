@@ -238,7 +238,7 @@ async function save(col,o){o.id=o.id||uid();if(col!=='settings'&&col!=='rates'&&
  if(col!=='rates'&&col!=='settings')setTimeout(()=>loadAll(true),1500);return o}
 async function del(col,id){S[col]=S[col].filter(x=>x.id!==id);render();try{const {error}=await SB.from(col).delete().eq('id',id);if(error)throw error}catch(e){toast('Не удалилось: '+(e&&e.message||''))}}
 async function nextNo(){try{const {data,error}=await SB.rpc('next_order_no');if(!error&&data)return data}catch(e){}return S.orders.reduce((a,o)=>Math.max(a,+o.no||0),0)+1}
-const BUILD_ID='20261219130740',BUILD=BUILD_ID;let VER_ASK=0;
+const BUILD_ID='20261220203653',BUILD=BUILD_ID;let VER_ASK=0;
 async function verCheck(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=/BUILD_ID='(\d+)'/.exec(await r.text());if(!m||m[1]===BUILD||m[1]==='0')return;if(!document.querySelector('.ov.on')){location.replace(location.pathname+'?v='+m[1]+location.hash);return}if(!VER_ASK){VER_ASK=1;const b=document.createElement('div');b.className='verbar';b.innerHTML='Вышла новая версия ERP <button class="btn s p">Обновить</button>';b.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(b)}}catch(e){}}
 async function loadAll(quiet){
  try{const res=await Promise.all(COLS.map(c=>SB.from(c).select('id,data').limit(10000)));
@@ -703,18 +703,20 @@ function vHelp(){return`<div class="top"><h1>Помощь</h1></div>${themeCard(
 const guideCard=()=>`<div class="card guide"><h2>Руководство по работе с ERP</h2><p class="mute" style="font-size:13px;margin-top:-6px">Нажмите на раздел, чтобы раскрыть.</p>${GUIDE.map((g,i)=>[g,i]).filter(([g])=>ROLE==='owner'||g[1].includes(ROLE==='stock'?'s':'m')||(ROLE==='office'&&g[0]==='Касса и расходы')).map(([[t,,h],i])=>`<details data-g="${i}"${GOPEN.has(i)?' open':''}><summary>${t}</summary><div class="gd">${h}</div></details>`).join('')}</div>`;
 const PARTN={vm:[['Малика',75],['Виталий',25]]};
 /* Вложения: оплаты с личных денег (own) и старые оплаты не из кассы (Swift, Корея), где не указано, чьи деньги */
-/* Товар, внесённый на склад VM до учёта вложений, делится по себестоимости по долям партнёров */
+/* Старт учёта вложений: всё, что до INV0 заплатили поставщикам VM не из кассы (Swift, Корея) и без указания чьи деньги, делится по долям партнёров.
+   Оплаченное из кассы — это деньги кассы, не вложение; неоплаченное — долг поставщику, станет вложением, когда его оплатят с личных. */
 const INV0='2026-12-19';
 function invData(){const cash=new Set(cfg().methods.map(m=>m[0])),L=[];
- const st0=SRC('receipts').filter(r=>(r.wh||'vm')==='vm'&&(r.date||'')<=INV0).reduce((a,r)=>a+rCost(r),0);
- if(st0>.009)(PARTN.vm||[]).forEach(([n,pc])=>{const k=(OWN.find(x=>x[1]===n)||[''])[0];L.push({d:INV0,w:'vm',o:k,t:'Товар на складе VM по себестоимости, внесён до '+dfmt(INV0)+' · '+pc+'%',m:'',v:st0*pc/100,z:1})});
+
  S.expenses.forEach(e=>{if(e.own||!cash.has(e.method))L.push({d:e.date,w:e.wh||'vm',o:e.own||'',t:'Расход: '+e.cat+(e.note?' · '+e.note:''),m:e.method,v:+e.usd||0})});
  S.suppays.forEach(p=>{if(p.own||!cash.has(p.method))L.push({d:p.date,w:p.wh||'vm',o:p.own||'',t:(p.sup||'Поставщик')+(p.note?' · '+p.note:''),m:p.method,v:+p.usd||0})});
  SRC('receipts').forEach(r=>{const v=(+r.paid||0)/(r.cur==='UZS'?(+r.rate||1):1);if(v>=.009&&r.paidM&&!cash.has(r.paidM))L.push({d:r.date,w:r.wh||'vm',o:'',t:(r.sup||'Поставщик')+' · оплата при приходе',m:r.paidM,v})});
- return L.filter(x=>x.v>.009&&(x.z||x.o||x.w!=='vm'||x.d>INV0)).sort((a,b)=>b.d.localeCompare(a.d))}
+ const old=x=>!x.o&&x.w==='vm'&&x.d<=INV0,st0=L.filter(old).reduce((a,x)=>a+x.v,0);
+ if(st0>.009)(PARTN.vm||[]).forEach(([n,pc])=>{const k=(OWN.find(x=>x[1]===n)||[''])[0];L.push({d:INV0,w:'vm',o:k,t:'Оплачено поставщикам VM не из кассы до '+dfmt(INV0)+' · '+pc+'%',m:'',v:st0*pc/100,z:1})});
+ return L.filter(x=>x.v>.009&&!old(x)).sort((a,b)=>b.d.localeCompare(a.d))}
 function invCard(){const L=invData(),who=[...OWN,['','Не указано, чьи']],sum=(f)=>L.filter(f).reduce((a,x)=>a+x.v,0),tot=sum(()=>1);
  const rows=who.map(([k,n])=>({k,n,t:sum(x=>x.o===k),w:WH.map(w=>sum(x=>x.o===k&&x.w===w.id))})).filter(r=>r.k||r.t>.009);
- return`<div class="card"><h2>Инвестиции · кто сколько дал</h2><p class="mute" style="margin-top:-4px;font-size:13px">Деньги, которые дали со своих, а не из кассы. Товар, уже внесённый на склад VM до ${dfmt(INV0)}, считается по себестоимости: 75% Малика, 25% Виталий. При оплате поставщику или расходе выберите «Откуда деньги: С личных · Виталий» или «С личных · Малика», и сумма попадёт сюда. Из кассы такие оплаты не вычитаются.</p>
+ return`<div class="card"><h2>Инвестиции · кто сколько дал</h2><p class="mute" style="margin-top:-4px;font-size:13px">Деньги, которые дали со своих, а не из кассы. Всё, что до ${dfmt(INV0)} заплатили поставщикам VM не из кассы (Swift, перевод в Корею), делится 75% Малика, 25% Виталий. Оплаченное из кассы сюда не входит, неоплаченное тоже: это долг поставщику. При оплате поставщику или расходе выберите «Откуда деньги: С личных · Виталий» или «С личных · Малика», и сумма попадёт сюда. Из кассы такие оплаты не вычитаются.</p>
  <div class="kpis">${kpi('Вложено всего',som(tot),'',1)}${rows.map(r=>kpi(esc(r.n),som(r.t))).join('')}</div>
  ${rows.length?`<table class="stack" style="margin-top:10px"><thead><tr><th>Кто</th>${WH.map(w=>`<th class="n">${esc(w.n)}</th>`).join('')}<th class="n">Всего</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.n)}</b></td>${r.w.map(v=>`<td class="n">${v>.009?som(v):'—'}</td>`).join('')}<td class="n"><b>${som(r.t)}</b></td></tr>`).join('')}</tbody></table>`:''}
  ${L.length?`<details style="margin-top:8px"><summary class="mute" style="cursor:pointer">Все вложения (${L.length})</summary><table class="stack" style="margin-top:6px"><thead><tr><th>Дата</th><th>Кто</th><th>За что</th><th>Компания</th><th class="n">Сумма</th></tr></thead><tbody>${L.map(x=>`<tr><td>${dfmt(x.d)}</td><td>${x.o?esc(ownN(x.o)):'<span class="mute">не указано</span>'}</td><td>${esc(x.t)}<div class="mute" style="font-size:12px">${esc(x.m||'')}</div></td><td>${whn(x.w)}</td><td class="n">${som(x.v)}</td></tr>`).join('')}</tbody></table></details>`:'<div class="empty">Вложений пока нет</div>'}
