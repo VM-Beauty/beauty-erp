@@ -244,7 +244,7 @@ async function save(col,o){o.id=o.id||uid();if(col!=='settings'&&col!=='rates'&&
  if(col!=='rates'&&col!=='settings')setTimeout(()=>loadAll(true),1500);return o}
 async function del(col,id){S[col]=S[col].filter(x=>x.id!==id);render();try{const {error}=await SB.from(col).delete().eq('id',id);if(error)throw error}catch(e){toast('Не удалилось: '+(e&&e.message||''))}}
 async function nextNo(){try{const {data,error}=await SB.rpc('next_order_no');if(!error&&data)return data}catch(e){}return S.orders.reduce((a,o)=>Math.max(a,+o.no||0),0)+1}
-const BUILD_ID='20261222181031',BUILD=BUILD_ID;let VER_ASK=0;
+const BUILD_ID='20261222181543',BUILD=BUILD_ID;let VER_ASK=0;
 async function verCheck(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=/BUILD_ID='(\d+)'/.exec(await r.text());if(!m||m[1]===BUILD||m[1]==='0')return;if(!document.querySelector('.ov.on')){location.replace(location.pathname+'?v='+m[1]+location.hash);return}if(!VER_ASK){VER_ASK=1;const b=document.createElement('div');b.className='verbar';b.innerHTML='Вышла новая версия ERP <button class="btn s p">Обновить</button>';b.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(b)}}catch(e){}}
 async function loadAll(quiet){
  try{const res=await Promise.all(COLS.map(c=>SB.from(c).select('id,data').limit(10000)));
@@ -295,8 +295,8 @@ function calc(){
  return k}
 function ostatus(o){if(o.status==='cancel')return['Отменён','t-m'];const p=K.paid[o.id]||0;if(o.total-p<.01)return['Оплачен','t-ok'];if(p>0)return['Частично оплачен','t-b'];return['Не оплачен','t-b']}
 const woCu=(w,pid)=>{const x=FIFO&&((FIFO.wo||{})[w.id]||[]).find(i=>i.pid===pid);return x?+x.cu||0:K.avg[pid]||0};
-// Раздельный расчёт VM и Natural пока включён только у Виталия (LIMV), у остальных работает statsOld. Чтобы включить всем: NEWS=()=>true
-const NEWS=()=>LIMV();
+// Новая аналитика включена у владельцев (Виталий и Малика), у остальных работает statsOld. Чтобы включить всем: NEWS=()=>true
+const NEWS=()=>isOwner();
 function statsOld(from,to,wh,mg){wh=wh||'all';mg=mg||'all';
  const r={rev:0,cost:0,n:0,day:{},prod:{},cli:{},wh:{vm:0,na:0},whs:{vm:{rev:0,gp:0,n:0},na:{rev:0,gp:0,n:0}},mg:{},pm:{},exp:0,ec:{},wo:0,woAll:0,bon:0,revAll:0};
  S.orders.forEach(o=>{if(o.status==='cancel'||o.date<from||o.date>to)return;r.revAll+=o.total;if(wh!=='all'&&o.wh!==wh)return;const m=omg(o);if(mg!=='all'&&m!==mg)return;
