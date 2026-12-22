@@ -79,15 +79,20 @@ label{display:block;font-size:12px;font-weight:700;color:var(--mute);margin-bott
 <div class="ov" id="cf"><div class="sheet" style="max-width:420px" id="cfs"></div></div>
 <div class="toast" id="toast"></div>
 <button id="totop" aria-label="Наверх" title="Наверх"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
-<style>#totop{position:fixed;right:18px;bottom:24px;z-index:60;width:46px;height:46px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;opacity:0;transform:translateY(16px) scale(.9);pointer-events:none;transition:opacity .2s,transform .2s}#totop.on{opacity:.92;transform:none;pointer-events:auto}@media(max-width:899px){#totop{bottom:calc(78px + env(safe-area-inset-bottom));right:14px}}.ov.on~#totop,#ov.on~#totop{z-index:60}</style>
+<style>#totop{position:fixed;right:18px;bottom:24px;z-index:60;width:46px;height:46px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;opacity:0;transform:translateY(16px) scale(.9);pointer-events:none;transition:opacity .2s,transform .2s}#totop.on{opacity:.92;transform:none;pointer-events:auto}#totop svg{transition:transform .2s}#totop.dn svg{transform:rotate(180deg)}@media(max-width:899px){#totop{bottom:calc(78px + env(safe-area-inset-bottom));right:14px}}.ov.on~#totop,#ov.on~#totop{z-index:60}</style>
 <script>(function(){const b=document.getElementById('totop');let last=0,lastO=0;const tgt=()=>{const o=document.getElementById('ov');return o&&o.classList.contains('on')?o:null};
-const upd=(y,prev)=>{if(y<400){b.classList.remove('on');return}if(y<prev-4)b.classList.add('on');else if(y>prev+4)b.classList.remove('on')};
-addEventListener('scroll',()=>{if(tgt())return;const y=scrollY;upd(y,last);last=y},{passive:true});
-document.addEventListener('scroll',e=>{const o=tgt();if(!o||e.target!==o)return;const y=o.scrollTop;upd(y,lastO);lastO=y},{capture:true,passive:true});
-new MutationObserver(()=>{if(!tgt())b.classList.remove('on')}).observe(document.getElementById('ov'),{attributes:true,attributeFilter:['class']});
-b.addEventListener('click',()=>{const o=tgt(),get=()=>o?o.scrollTop:scrollY,set=v=>o?o.scrollTop=v:scrollTo(0,v),y0=get(),d=Math.min(450,180+y0/12),t0=performance.now();b.classList.remove('on');
- if(matchMedia('(prefers-reduced-motion:reduce)').matches)return set(0);
- const st=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);set(y0*(1-e));if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)})})()</script>
+let busy=false,tm=0;const hide=()=>{clearTimeout(tm);b.classList.remove('on')};
+const rest=()=>{const o=tgt(),e=o||document.documentElement;return e.scrollHeight-(o?o.clientHeight:innerHeight)-(o?o.scrollTop:scrollY)};
+// Стрелка смотрит туда, куда листают: вверх — если до верха далеко, вниз — если далеко до низа. Стрелка вниз гаснет сама, чтобы не закрывать суммы справа.
+const show=dn=>{clearTimeout(tm);b.classList.toggle('dn',dn);b.title=dn?'Вниз':'Наверх';b.setAttribute('aria-label',b.title);b.classList.add('on');if(dn)tm=setTimeout(hide,3000)};
+const upd=(y,prev)=>{if(busy)return;if(y<prev-4)y<400?hide():show(false);else if(y>prev+4)rest()<400?hide():show(true);else if(y<400&&!b.classList.contains('dn'))hide()};
+addEventListener('scroll',()=>{if(tgt())return;const y=Math.max(0,scrollY);if(typeof NOPOS==='undefined'||!NOPOS)upd(y,last);last=y},{passive:true});
+document.addEventListener('scroll',e=>{const o=tgt();if(!o||e.target!==o)return;const y=Math.max(0,o.scrollTop);upd(y,lastO);lastO=y},{capture:true,passive:true});
+addEventListener('hashchange',hide);let open=false;
+new MutationObserver(()=>{const o=tgt();if(!!o===open)return;open=!!o;lastO=o?o.scrollTop:0;hide()}).observe(document.getElementById('ov'),{attributes:true,attributeFilter:['class']});
+b.addEventListener('click',()=>{const dn=b.classList.contains('dn'),o=tgt(),get=()=>o?o.scrollTop:scrollY,set=v=>o?o.scrollTop=v:scrollTo(0,v),end=()=>dn?get()+rest():0,y0=get(),d=Math.min(450,180+Math.abs(end()-y0)/12),t0=performance.now(),h0=location.hash;hide();
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches){busy=true;set(end());setTimeout(()=>busy=false,80);return}
+ busy=true;const st=t=>{if(tgt()!==o||location.hash!==h0){busy=false;return}const k=Math.max(0,Math.min(1,(t-t0)/d)),e=1-Math.pow(1-k,3);set(y0+(end()-y0)*e);if(k<1)requestAnimationFrame(st);else setTimeout(()=>busy=false,80)};requestAnimationFrame(st)})})()</script>
 <style>
 .otbl th,.otbl td{font-size:14px;line-height:1.35}.otbl .ocl{font-weight:700}.otbl td.no{color:var(--mute);font-variant-numeric:tabular-nums}
 @media(min-width:601px){.otbl th:nth-child(1),.otbl td:nth-child(1){width:52px}.otbl td:nth-child(2),.otbl td:nth-child(4),.otbl td:nth-child(5){white-space:nowrap}.otbl td:nth-child(3){min-width:150px}.otbl th:last-child,.otbl td:last-child{width:1%;white-space:nowrap}.otbl td:nth-child(5){font-weight:700}}
