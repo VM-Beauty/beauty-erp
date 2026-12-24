@@ -265,7 +265,7 @@ async function save(col,o){o.id=o.id||uid();if(col!=='settings'&&col!=='rates'&&
  if(col!=='rates'&&col!=='settings')setTimeout(()=>loadAll(true),1500);return o}
 async function del(col,id){const ph=col==='payments'?(S[col].find(x=>x.id===id)||{}).ph||[]:[];S[col]=S[col].filter(x=>x.id!==id);render();try{const {error}=await SB.from(col).delete().eq('id',id);if(error)throw error;if(ph.length){PHD.add(id);phRemove(ph)}}catch(e){toast('Не удалилось: '+(e&&e.message||''))}}
 async function nextNo(){try{const {data,error}=await SB.rpc('next_order_no');if(!error&&data)return data}catch(e){}return S.orders.reduce((a,o)=>Math.max(a,+o.no||0),0)+1}
-const BUILD_ID='20261224100345',BUILD=BUILD_ID;let VER_ASK=0;
+const BUILD_ID='20261224100843',BUILD=BUILD_ID;let VER_ASK=0;
 async function verCheck(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=/BUILD_ID='(\d+)'/.exec(await r.text());if(!m||m[1]===BUILD||m[1]==='0')return;if(!document.querySelector('.ov.on')){location.replace(location.pathname+'?v='+m[1]+location.hash);return}if(!VER_ASK){VER_ASK=1;const b=document.createElement('div');b.className='verbar';b.innerHTML='Вышла новая версия ERP <button class="btn s p">Обновить</button>';b.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(b)}}catch(e){}}
 async function loadAll(quiet){
  try{const res=await Promise.all(COLS.map(c=>SB.from(c).select('id,data').limit(10000)));
@@ -390,18 +390,31 @@ const MONEYRX=/себест|прибыл|маржа|наценк|закупк/i;
 function hideMoney(){const m=$('#main');m.querySelectorAll('table').forEach(t=>{const hr=t.tHead&&t.tHead.rows[0];if(hr){const idx=[];let c=0;[...hr.cells].forEach(h=>{if(MONEYRX.test(h.textContent))idx.push(c);c+=h.colSpan||1});if(idx.length)[...t.rows].forEach(row=>{let c=0;[...row.cells].forEach(td=>{if(idx.includes(c))td.style.display='none';c+=td.colSpan||1})})}
  [...t.tBodies].forEach(tb=>[...tb.rows].forEach(row=>{const f=row.cells[0];if(f&&MONEYRX.test(f.textContent)&&row.cells.length>1)row.style.display='none'}))});
  m.querySelectorAll('.kpi').forEach(k=>{const l=k.querySelector('small');if(l&&MONEYRX.test(l.textContent))k.style.display='none'})}
-window.addEventListener('hashchange',()=>{if(MST&&$('#ov').classList.contains('on')){$('#ov').classList.remove('on');D=null;MST=false}NOPOS=true;render();scrollTo(0,POS[location.hash||'#']||0);requestAnimationFrame(()=>{scrollTo(0,POS[location.hash||'#']||0);NOPOS=false})});
+window.addEventListener('hashchange',()=>{HD=(history.state&&history.state.m)||0;if(NAV.length){NAV.length=0;$('#ov').classList.remove('on');D=null}NOPOS=true;render();scrollTo(0,POS[location.hash||'#']||0);requestAnimationFrame(()=>{scrollTo(0,POS[location.hash||'#']||0);NOPOS=false})});
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',Math.max(2600,String(t).length*60))}
-let MST=false,SKIP=false,NOPOS=false;const POS={};
+let NOPOS=false;const POS={};
 let CST={};try{CST=JSON.parse(localStorage.getItem('cst')||'{}')}catch(e){}
 function collapsify(root,pre){root.querySelectorAll('.card').forEach(c=>{const h=c.firstElementChild;if(!h||h.tagName!=='H2'||c.classList.contains('guide'))return;if(h.querySelector('.cpar'))return;const key=pre+':'+h.textContent.replace(/\s*[(·].*$/,'').replace(/\s*\d.*$/,'').trim();if(key.endsWith(':'))return;const shut=!!CST[key];
  h.style.cssText+=';display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;margin-bottom:0';h.setAttribute('role','button');h.setAttribute('aria-expanded',String(!shut));h.tabIndex=0;
  const ar=document.createElement('span');ar.className='cpar';ar.textContent='▾';ar.style.cssText='font-size:18px;color:var(--mute);transition:transform .2s;flex:none;width:28px;text-align:center';h.appendChild(ar);
  const set=v=>{[...c.children].forEach(x=>{if(x!==h)x.hidden=v});ar.style.transform=v?'rotate(-90deg)':'';h.setAttribute('aria-expanded',String(!v));h.style.marginBottom=v?'0':'10px'};set(shut);
  const tg=e=>{if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();const v=!(CST[key]??shut);CST[key]=v;try{localStorage.setItem('cst',JSON.stringify(CST))}catch(x){}set(v);if(!v&&c.querySelector('.fig')&&typeof drawCharts==='function')drawCharts()};h.addEventListener('click',tg);h.addEventListener('keydown',tg)})}
-function modal(h){$('#sheet').innerHTML=h;$('#ov').classList.add('on');try{collapsify($('#sheet'),'m')}catch(e){}if(!MST){try{history.pushState({m:1},'')}catch(e){}MST=true}}
-function closeM(){$('#ov').classList.remove('on');D=null;if(MST){const hh=location.hash;setTimeout(()=>{if(!MST||$('#ov').classList.contains('on'))return;MST=false;if(location.hash===hh){SKIP=true;history.back()}},60)}}
-addEventListener('popstate',()=>{if(SKIP){SKIP=false;return}if(MST){MST=false;$('#ov').classList.remove('on');D=null}});
+/* Окна открываются цепочкой: заказ → карточка клиента → другой заказ. «×», Esc и «Назад» телефона возвращают на один шаг.
+   NAV: открытые окна по порядку. У карточек, созданных через view(), есть ключ k и re(): открыть заново со свежими данными. Формы без ключа бывают только последними.
+   HD: сколько наших шагов сейчас в истории браузера, по одному на окно и на открытое фото. */
+const NAV=[];let HD=0,VNX=null,HST=0;try{if(history.state&&history.state.m)history.replaceState(null,'')}catch(e){}
+const view=(n,fn,one)=>{const w=id=>{const p=VNX;VNX={k:one?n:n+':'+id,re:()=>w(id)};try{return fn(id)}finally{VNX=p}};return w};
+const navD=()=>NAV.length+(document.querySelector('.phv')?1:0);
+function navPush(){try{while(HD<navD()){history.pushState({m:HD+1},'');HD++}}catch(e){}}
+function navSync(){clearTimeout(HST);HST=setTimeout(()=>{const n=navD();if(n<HD){const d=n-HD;HD=n;history.go(d)}},60)}
+function navBack(){NAV.pop();D=null;while(NAV.length){const v=NAV[NAV.length-1];try{v.re()}catch(e){console.error(e)}if(NAV[NAV.length-1]!==v){$('#ov').scrollTop=v.y||0;return}NAV.pop()}$('#ov').classList.remove('on')}
+function modal(h){const o=$('#ov'),v=VNX||{},t=NAV.length-1,c=NAV[t];let y=0;
+ if(c&&c.k===v.k){y=o.scrollTop;NAV[t]=v}
+ else if(c&&!c.k&&t&&NAV[t-1].k===v.k){y=NAV[t-1].y||0;NAV.pop();NAV[t-1]=v}
+ else{if(c&&!c.k)NAV.pop();else if(c)c.y=o.scrollTop;NAV.push(v)}
+ $('#sheet').innerHTML=h;o.classList.add('on');try{collapsify($('#sheet'),'m')}catch(e){}o.scrollTop=y;navPush();navSync()}
+function closeM(){if(!NAV.length){D=null;return}navBack();navSync()}
+addEventListener('popstate',e=>{HD=(e.state&&e.state.m)||0;if(navD()<=HD)return;$('#cf').classList.remove('on');const ph=document.querySelector('.phv');if(ph)ph.remove();if(NAV.length>HD){NAV.length=HD+1;navBack();navSync()}});
 addEventListener('scroll',()=>{if(!NOPOS)POS[location.hash||'#']=scrollY},{passive:true});
 function ask(t,fn,yes){$('#cfs').innerHTML=`<h2>${esc(t)}</h2><div class="foot"><button class="btn" data-a="cfno">Нет</button><button class="btn p" data-a="cfyes">${esc(yes||'Да')}</button></div>`;$('#cf').classList.add('on');A.cfyes=()=>{$('#cf').classList.remove('on');fn()}}
 async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg||'Скопировано')}catch(e){modal(`<div class="sh"><h1>Скопируйте вручную</h1><button class="x" data-a="close">×</button></div><textarea rows="14" style="font-size:13px">${esc(t)}</textarea>`)}}
@@ -976,10 +989,9 @@ async function phView(id){const p=id.startsWith('p:')?S.payments.find(x=>x.id===
  if(!id.startsWith('blob:'))try{u=await phUrls(l)}catch(e){return toast('Не удалось открыть фото. Проверьте интернет')}
  if(u.every(x=>!x))return toast('Фото не найдено');phClose();const d=document.createElement('div');d.className='phv';d.setAttribute('role','dialog');d.setAttribute('aria-label','Фото оплаты');
  d.innerHTML=`<div class="phv-h"><b>${p?esc(CL(p.clientId).name)+' · '+(p.cur==='UZS'?fmt(p.amount)+' сум':som(p.usd))+' · '+dfmt(p.date):'Фото оплаты'}</b><button type="button" class="x" data-a="phClose" aria-label="Закрыть">×</button></div>${u.map((x,i)=>x?`<img src="${esc(x)}" alt="Фото оплаты">${p&&allData()?`<button type="button" class="btn s" data-a="phDel" data-id="${p.id}|${esc(l[i])}">Удалить это фото</button>`:''}`:'').join('')}`;
- d.addEventListener('click',e=>{if(e.target===d)phClose()});document.body.appendChild(d);d.querySelector('.x').focus()}
-function phClose(){const d=document.querySelector('.phv');if(d)d.remove()}
-addEventListener('popstate',phClose);
-document.addEventListener('keydown',e=>{if(e.key==='Escape')phClose();else if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('label[role=button]')){e.preventDefault();e.target.click()}});
+ d.addEventListener('click',e=>{if(e.target===d)phClose()});document.body.appendChild(d);navPush();d.querySelector('.x').focus()}
+function phClose(){const d=document.querySelector('.phv');if(d){d.remove();navSync()}}
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('label[role=button]')){e.preventDefault();e.target.click()}});
 /* edit order: write payment changes (edited, removed, added) */
 async function syncPays(o0,cid,wh){const jobs=[],old=S.payments.filter(p=>p.orderId===o0.id),keep=D.pays.filter(p=>p.a>0);
  for(const p of old)if(!keep.some(x=>x.id===p.id))await del('payments',p.id);
@@ -1209,12 +1221,14 @@ function staffForm(p){p=p||{role:'manager',active:true};const n=!p.id;
  ${n?'':`<div><label for="sf6">Доступ</label><select id="sf6">${opts([['1','Открыт'],['0','Закрыт']],p.active?'1':'0')}</select></div>`}</div>
  <p class="mute" style="font-size:13px">Для менеджера выберите, кто он в учёте: по этому полю он увидит своих клиентов, заказы и товар у себя. Пароль передайте сотруднику лично.</p>
  <div class="foot">${!n&&p.id!==(PROF&&PROF.id)?`<button class="btn" data-a="staffDel" data-id="${esc(p.id)}" style="color:var(--bad);margin-right:auto">Удалить сотрудника</button>`:''}<button class="btn" data-a="close">Отмена</button><button class="btn p" data-a="staffSave" data-id="${esc(p.id||'')}">Сохранить</button></div>`)}
-const A={anGo,close:closeM,phView,phClose,phRm:v=>{const[k,j]=v.split('|');phList(k).splice(+j,1);phBox(k)},
+/* Карточки, в которые можно вернуться на шаг назад */
+openOrder=view('order',openOrder);openClient=view('client',openClient);openRets=view('rets',openRets,1);viewDoc=view('doc',viewDoc);supHist=view('sup',supHist);poOpen=view('po',poOpen);rTenEd=view('ten',rTenEd);
+const A={anGo,close:()=>closeM(),phView,phClose,phRm:v=>{const[k,j]=v.split('|');phList(k).splice(+j,1);phBox(k)},
  phDel:v=>{const i=v.indexOf('|'),id=v.slice(0,i),path=v.slice(i+1);phClose();ask('Удалить фото оплаты? Сама оплата останется.',async()=>{const p=S.payments.find(x=>x.id===id);if(!p)return;const sv=await save('payments',Object.assign({},p,{ph:(p.ph||[]).filter(x=>x!==path)}));if(sv.__err)return;phRemove([path]);document.querySelectorAll('img[data-ph]').forEach(e=>{if(e.dataset.ph===path)e.closest('.pht').remove()});toast('Фото удалено')},'Удалить')},retList:v=>openRets(v),logout,
  setTheme:id=>{THEME=id;try{localStorage.setItem('berp_theme',THEME)}catch(x){}applyTheme(THEME);render()},
  oDs:v=>{const[i,d]=v.split('|');oPatch(i,{ds:d}).then(()=>openOrder(i))},
- editOrder:id=>{const o=S.orders.find(x=>x.id===id);if(!o)return;const ls=o.items.map(i=>({pid:i.pid,qty:i.qty,price:i.price,d:i.d||0,cost:0}));closeM();openDoc('order',{editId:o.id,editNo:o.no,clientId:o.clientId,wh:o.wh,loc:o.loc||'',mgr:o.mgr||'',date:o.date,lines:ls,od:+o.disc||0,odt:'s',due:o.due||'',note:o.note||'',rate:o.rate||cfg().rate,pays:S.payments.filter(p=>p.orderId===o.id).map(p=>({id:p.id,m:p.method,a:+p.amount||0,r:+p.rate||0,c0:p.cur,ph:p.ph||[]}))})},
- repeatOrder:id=>{const o=ORD(id);if(!o)return;const c=CL(o.clientId),ls=o.items.filter(i=>P(i.pid).id&&!P(i.pid).arch).map(i=>({pid:i.pid,qty:i.qty,price:+P(i.pid).price||i.price,d:+c.disc||0,cost:0}));closeM();openDoc('order',{clientId:o.clientId,wh:o.wh,mgr:c.mgr||o.mgr||'',lines:ls});toast('Товары из заказа №'+o.no+' добавлены. Проверьте и проведите заказ.')},
+ editOrder:id=>{const o=S.orders.find(x=>x.id===id);if(!o)return;const ls=o.items.map(i=>({pid:i.pid,qty:i.qty,price:i.price,d:i.d||0,cost:0}));openDoc('order',{editId:o.id,editNo:o.no,clientId:o.clientId,wh:o.wh,loc:o.loc||'',mgr:o.mgr||'',date:o.date,lines:ls,od:+o.disc||0,odt:'s',due:o.due||'',note:o.note||'',rate:o.rate||cfg().rate,pays:S.payments.filter(p=>p.orderId===o.id).map(p=>({id:p.id,m:p.method,a:+p.amount||0,r:+p.rate||0,c0:p.cur,ph:p.ph||[]}))})},
+ repeatOrder:id=>{const o=ORD(id);if(!o)return;const c=CL(o.clientId),ls=o.items.filter(i=>P(i.pid).id&&!P(i.pid).arch).map(i=>({pid:i.pid,qty:i.qty,price:+P(i.pid).price||i.price,d:+c.disc||0,cost:0}));openDoc('order',{clientId:o.clientId,wh:o.wh,mgr:c.mgr||o.mgr||'',lines:ls});toast('Товары из заказа №'+o.no+' добавлены. Проверьте и проведите заказ.')},
  remind:id=>{const o=S.orders.find(x=>x.id===id);if(!o)return;const c=CL(o.clientId),t=remindText(o),ph=String(c.phone||'').replace(/\D/g,''),u=encodeURIComponent(t);
   modal(`<div class="sh"><h1>Напоминание о долге</h1><button class="x" data-a="close">×</button></div><textarea id="rmt" rows="8" style="width:100%">${esc(t)}</textarea>
   <div class="foot" style="flex-wrap:wrap"><button class="btn" data-a="openOrder" data-id="${o.id}" style="margin-right:auto">Назад к заказу</button><a class="btn" href="https://t.me/share/url?url=%20&text=${u}" target="_blank" rel="noopener">Telegram</a>${ph?`<a class="btn" href="https://wa.me/${ph}?text=${u}" target="_blank" rel="noopener">WhatsApp</a><a class="btn" href="sms:+${ph}?body=${u}">SMS</a>`:''}<button class="btn p" data-a="rmCopy">Копировать текст</button></div>`)},
@@ -1331,7 +1345,7 @@ document.addEventListener('input',e=>{const t=e.target.closest('[data-in]');if(t
 document.addEventListener('change',e=>{const t=e.target.closest('[data-ch]');if(t&&I[t.dataset.ch])I[t.dataset.ch](t)});
 document.addEventListener('focusin',e=>{const t=e.target.closest&&e.target.closest('[data-in="cpq"]');if(t){CPO[t.dataset.p]=1;cpRes(t.dataset.p)}});
 document.addEventListener('focusout',e=>{const t=e.target.closest&&e.target.closest('[data-in="cpq"]');if(t){const p=t.dataset.p;setTimeout(()=>{const i=$('#'+p+'cs');if(i&&document.activeElement===i)return;CPO[p]=0;if(i&&!i.value)cpRes(p)},250)}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#cf').classList.contains('on'))$('#cf').classList.remove('on');else closeM()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#cf').classList.contains('on'))$('#cf').classList.remove('on');else if(document.querySelector('.phv'))phClose();else closeM()}});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeM()});
 
 /* ---------- sample data (only on request) ---------- */
@@ -1447,7 +1461,7 @@ Object.assign(A,{
  rPaySave:async id=>{const ten=$('#rp1').value;if(!ten)return toast('Выберите арендатора');const a=num($('#rp6').value);if(!(a>0))return toast('Введите сумму');const ty=$('#rp2').value,f=$('#rp4').value,t=$('#rp5').value;
   if(ty!=='Залог'&&(!f||!t||t<f))return toast('Укажите, с какого по какое число оплачено');
   const o=Object.assign({},RN.pays.find(x=>x.id===id)||{k:'pay'},{ten,type:ty,date:$('#rp3').value||today(),from:ty==='Залог'?'':f,to:ty==='Залог'?'':t,amount:a,cur:$('#rp7').value,note:$('#rp8').value.trim()});if(await rentSave(o)){closeM();done('Оплата аренды внесена',esc(rTen(ten).name)+' · '+rMoney(a,o.cur))}},
- rPayDel:id=>ask('Удалить эту оплату?',async()=>{closeM();await rentDel(id);toast('Удалено')},'Удалить'),
+ rPayDel:id=>ask('Удалить эту оплату?',async()=>{await rentDel(id);closeM();toast('Удалено')},'Удалить'),
  rExpSave:async id=>{const c=$('#re2').value.trim();if(!c)return toast('Укажите статью');const a=num($('#re3').value);if(!(a>0))return toast('Введите сумму');const o=Object.assign({},RN.exps.find(x=>x.id===id)||{k:'exp'},{date:$('#re1').value||today(),cat:c,amount:a,cur:$('#re4').value,note:$('#re5').value.trim()});if(await rentSave(o)){closeM();toast('Расход сохранён')}},
  rExpDel:id=>ask('Удалить этот расход?',async()=>{closeM();await rentDel(id);toast('Удалено')},'Удалить'),
  rRecOne:async id=>{const r=rRec().find(x=>x.id===id);if(r&&await rRecPay(r))toast('Внесено: '+r.cat)},
@@ -1553,7 +1567,7 @@ Object.assign(A,{
  korNew:()=>{const m=kReadPer();if(!m)return;KNEW=m;editClient();const h=$('#sheet h1');if(h){h.textContent='Новый клиент · участник поездки';h.insertAdjacentHTML('afterend','<input type="hidden" id="ckor" value="1">')}},
  korEdit:id=>{const k=korC(),p=kMem(id,k);
   modal(`<div class="sh"><h1>${esc(CL(id).name)} · период и план</h1><button class="x" data-a="close">×</button></div>${kPerF(p,k)}<div class="foot"><button class="btn" data-a="close">Отмена</button><button class="btn p" data-a="korEditOk" data-id="${esc(id)}">Сохранить</button></div>`)},
- korEditOk:async id=>{const m=kReadPer();if(!m)return;closeM();await korJoin(id,m);toast('Сохранено')},
+ korEditOk:async id=>{const m=kReadPer();if(!m)return;await korJoin(id,m);closeM();toast('Сохранено')},
  korSet:()=>{const k=korC(),f=(id,l,v,t)=>`<label for="${id}">${l}</label><input id="${id}" ${t||'inputmode="decimal"'} value="${esc(v)}">`;
   modal(`<div class="sh"><h1>Настройки плана</h1><button class="x" data-a="close">×</button></div>${f('ks1','Личный план закупа на участника за весь период, $',k.plan)}${f('ks3','Сколько месяцев длится период',k.n)}${f('ks7','Целевая маржа, %',k.mg)}${f('ks5','Стоимость поездки на человека, $',k.trip)}${f('ks6','Поездка не больше, % от прибыли',k.lim)}${f('ks4','Сколько мест в группе',k.ppl)}${f('ks2','Начало периода по умолчанию (для участников без своих дат)',k.start,'type="month"')}<p class="mute" style="font-size:13px">Новые значения плана и периода применяются к участникам, у которых не задан свой план и свои даты.</p><div class="foot"><button class="btn" data-a="close">Отмена</button><button class="btn p" data-a="korSetOk">Сохранить</button></div>`)},
  korSetOk:async()=>{const v=id=>num($('#'+id).value),st=$('#ks2').value;if(!/^\d{4}-\d{2}$/.test(st)||v('ks1')<=0||v('ks3')<1||v('ks4')<1||v('ks7')<=0||v('ks7')>=100)return toast('Проверьте значения');closeM();await korSave({plan:v('ks1'),start:st,n:Math.round(v('ks3')),ppl:Math.round(v('ks4')),trip:v('ks5'),lim:v('ks6')||30,mg:v('ks7')})}});
