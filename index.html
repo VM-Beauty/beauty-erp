@@ -25,10 +25,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .segw .seg button[data-id="sw|ret"]{background:#ffe58a;border-color:#e9c23c;color:#4a3800}.segw .seg button[data-id="sw|ret"].on{background:#f7bf1e;border-color:#8a6500;color:#2b2000;box-shadow:inset 0 0 0 1px #8a6500}
 @media(max-width:600px){.segw.segown .seg{display:grid;grid-template-columns:1fr 1fr}.segw.segown .seg button{width:auto;min-width:0}.segw.segown .seg button:last-child:nth-child(odd){grid-column:1/-1}}
-/* Кнопки выбора склада: VM розовая, Natural тёмно-зелёная. Пока видит только Виталий (класс whc ставит render) */
-body.whc button:is([data-id$="w|vm"],[data-id="vm"]){background:#d02670;border-color:#d02670;color:#fff}body.whc button:is([data-id$="w|na"],[data-id="na"]){background:#0b4a2f;border-color:light-dark(#0b4a2f,#2f7a57);color:#fff}
-body.whc button:is([data-id$="w|vm"],[data-id="vm"],[data-id$="w|na"],[data-id="na"]):is(.on,.p){box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
-@media(max-width:600px){body.whc .segw button:is([data-id$="w|vm"],[data-id$="w|na"]){white-space:normal;line-height:1.15}}
+/* Кнопки выбора склада: VM розовая, Natural тёмно-зелёная. */
+:root body button:is([data-id$="w|vm"],[data-id="vm"]){background:#d02670;border-color:#d02670;color:#fff}:root body button:is([data-id$="w|na"],[data-id="na"]){background:#0b4a2f;border-color:light-dark(#0b4a2f,#2f7a57);color:#fff}
+:root body button:is([data-id$="w|vm"],[data-id="vm"],[data-id$="w|na"],[data-id="na"]):is(.on,.p){box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+@media(max-width:600px){:root body .segw button:is([data-id$="w|vm"],[data-id$="w|na"]){white-space:normal;line-height:1.15}}
 </style><script src="supabase.min.js"></script></head><body>
 <style>
 .app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
@@ -260,7 +260,7 @@ async function save(col,o){o.id=o.id||uid();if(col!=='settings'&&col!=='rates'&&
  if(col!=='rates'&&col!=='settings')setTimeout(()=>loadAll(true),1500);return o}
 async function del(col,id){S[col]=S[col].filter(x=>x.id!==id);render();try{const {error}=await SB.from(col).delete().eq('id',id);if(error)throw error}catch(e){toast('Не удалилось: '+(e&&e.message||''))}}
 async function nextNo(){try{const {data,error}=await SB.rpc('next_order_no');if(!error&&data)return data}catch(e){}return S.orders.reduce((a,o)=>Math.max(a,+o.no||0),0)+1}
-const BUILD_ID='20261224091424',BUILD=BUILD_ID;let VER_ASK=0;
+const BUILD_ID='20261224091609',BUILD=BUILD_ID;let VER_ASK=0;
 async function verCheck(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=/BUILD_ID='(\d+)'/.exec(await r.text());if(!m||m[1]===BUILD||m[1]==='0')return;if(!document.querySelector('.ov.on')){location.replace(location.pathname+'?v='+m[1]+location.hash);return}if(!VER_ASK){VER_ASK=1;const b=document.createElement('div');b.className='verbar';b.innerHTML='Вышла новая версия ERP <button class="btn s p">Обновить</button>';b.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(b)}}catch(e){}}
 async function loadAll(quiet){
  try{const res=await Promise.all(COLS.map(c=>SB.from(c).select('id,data').limit(10000)));
@@ -372,7 +372,7 @@ const IC={tasks:'M5 4h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-
 const VIEWS={dash:['Главная',vDash],orders:['Заказы',vOrders],clients:['Клиенты',vClients],stock:['Склад',vStock],tasks:['Задачи',vTasks],expenses:['Касса и расходы',vExp],analytics:['Аналитика',vAn],rent:['Аренда кабинетов',vRent],korea:['Поездка в Корею',vKor],team:['Действия команды',vTeam],refs:['Справочники',vRefs],help:['Помощь',vHelp]};
 const views=()=>Object.keys(VIEWS).filter(k=>ALLOW[ROLE]?ALLOW[ROLE].includes(k):k!=='help'&&(k!=='team'||LIMV()));
 const route=()=>{const h=location.hash.slice(1),v=views();return v.includes(h)?h:v[0]};
-function render(){if(TKD)return;document.body.classList.toggle('whc',LIMV());
+function render(){if(TKD)return;
  CFG=null;K=calc();const r=route();
  $('#nav').innerHTML=Object.entries(VIEWS).filter(([k])=>k!=='korea'&&k!=='team'&&views().includes(k)).map(([k,v])=>`<a href="#${k}" class="${k===r?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[k]}"/></svg>${k==='tasks'?'<i class="tkn" hidden></i>':''}<span class="nl">${v[0]}</span><span class="ns">${{analytics:'Отчёты',refs:'Ещё',expenses:'Касса',rent:'Аренда'}[k]||v[0]}</span></a>`).join('');tkBadge();
  const ri=cfg().ri;if(!PROF)return;$('#mode').innerHTML=`<b>${esc(PROF.name)}</b> · ${{owner:'владелец',manager:'менеджер',stock:'склад',office:'офис-менеджер'}[ROLE]||''}<br><button class="btn s" data-a="logout" style="margin:6px 0 8px">Выйти</button><br>`+(MODE==='db'?'Данные в облаке':MODE==='err'?'Нет связи с базой':'Подключение…')+`<br>Курс $: <b>${fmt(cfg().rate)}</b>${ri?` · ${dfmt(ri.id)}`:''}`;
