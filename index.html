@@ -176,6 +176,8 @@ input,select{min-height:44px}
 #prt .pr-s{width:auto;margin-left:auto}#prt .pr-s td{padding:2px 0 2px 28px;border:0;text-align:right}#prt .pr-s .b td{font-weight:800;font-size:13pt;border-top:1px solid #000;padding-top:4px}
 #prt .pr-sg{display:flex;justify-content:space-between;gap:30px;margin-top:48px}#prt .pr-sg small{color:#555}
 @media print{@page{size:A4;margin:14mm}html,body{background:#fff!important}body>*:not(#prt){display:none!important}#prt{display:block}}
+/* Крупный шрифт для отдельных сотрудников (BIGF): увеличивает содержимое страниц, окон и меню */
+:root.bigf{--bz:1.12}.bigf :is(#main,.sheet,.nav,.mbrand,.tkgh>*){zoom:var(--bz)}@media(max-width:600px){.bigf #sheet{min-height:calc(100vh/var(--bz))}.bigf .segown button{white-space:normal;line-height:1.15}.bigf .sh:has(>.tag){gap:6px}.bigf .sh:has(>.tag) h1{min-width:min-content}.bigf .sh>.tag{min-width:min-content;white-space:normal;text-align:center;line-height:1.25}.bigf .sheet table:not(.stack) :is(th,td){padding-inline:3px}.bigf .tkt{font-size:13px;padding-left:2px}}
 </style>
 <script>
 const $=s=>document.querySelector(s);
@@ -266,7 +268,7 @@ async function save(col,o){o.id=o.id||uid();if(col!=='settings'&&col!=='rates'&&
  if(col!=='rates'&&col!=='settings')setTimeout(()=>loadAll(true),1500);return o}
 async function del(col,id){const ph=col==='payments'||col==='expenses'?(S[col].find(x=>x.id===id)||{}).ph||[]:[];S[col]=S[col].filter(x=>x.id!==id);render();try{const {error}=await SB.from(col).delete().eq('id',id);if(error)throw error;if(ph.length){PHD.add(id);phRemove(ph)}}catch(e){toast('Не удалилось: '+(e&&e.message||''))}}
 async function nextNo(){try{const {data,error}=await SB.rpc('next_order_no');if(!error&&data)return data}catch(e){}return S.orders.reduce((a,o)=>Math.max(a,+o.no||0),0)+1}
-const BUILD_ID='20261224120653',BUILD=BUILD_ID;let VER_ASK=0;
+const BUILD_ID='20261224121255',BUILD=BUILD_ID;let VER_ASK=0;
 async function verCheck(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=/BUILD_ID='(\d+)'/.exec(await r.text());if(!m||m[1]===BUILD||m[1]==='0')return;if(!document.querySelector('.ov.on')){location.replace(location.pathname+'?v='+m[1]+location.hash);return}if(!VER_ASK){VER_ASK=1;const b=document.createElement('div');b.className='verbar';b.innerHTML='Вышла новая версия ERP <button class="btn s p">Обновить</button>';b.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(b)}}catch(e){}}
 async function loadAll(quiet){
  try{const res=await Promise.all(COLS.map(c=>SB.from(c).select('id,data').limit(10000)));
@@ -283,12 +285,14 @@ async function loadAll(quiet){
 function loginView(msg){$('#main').innerHTML=`<div class="card" style="max-width:380px;margin:12vh auto"><h2>Вход в VM Beauty ERP</h2>${msg?`<p style="color:var(--bad)">${esc(msg)}</p>`:''}<form id="lgf"><label for="lge">Почта или номер телефона</label><input id="lge" type="text" inputmode="email" autocomplete="username" placeholder="name@gmail.com или +998 90 123 45 67" required><label for="lgp" style="margin-top:10px">Пароль</label><input id="lgp" type="password" autocomplete="current-password" required><button class="btn p" style="margin-top:14px;width:100%">Войти</button></form></div>`;$('#nav').innerHTML='';$('#mode').innerHTML='';
  $('#lgf').addEventListener('submit',async ev=>{ev.preventDefault();const b=ev.target.querySelector('button');b.disabled=true;b.textContent='Вход…';const {error}=await SB.auth.signInWithPassword({email:loginId($('#lge').value),password:$('#lgp').value});if(error){loginView('Неверный логин или пароль')}else initDB()})}
 const loginId=v=>{v=String(v||'').trim();if(v.includes('@'))return v.toLowerCase();let d=v.replace(/\D/g,'');if(d.length===9)d='998'+d;return d+'@phone.vmbeauty.uz'};
+// Кому показывать шрифт крупнее: Наталья Егай
+const BIGF=['84b82f70-92c1-4a12-bf6d-b533253a3a7f'];
 async function initDB(){
  if(!SB){$('#main').innerHTML='<div class="card"><h2>Нет связи</h2><p>Не загрузилась библиотека базы. Проверьте интернет и обновите страницу.</p></div>';return}
  const {data:{session}}=await SB.auth.getSession();if(!session)return loginView();
  const {data:p,error}=await SB.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
  if(error||!p||!p.active){await SB.auth.signOut();return loginView(error?'Ошибка: '+error.message:'Для этой почты нет доступа. Обратитесь к владельцу.')}
- PROF=p;ROLE=p.role;if(ROLE!=='owner')ME=p.mgr||'';
+ PROF=p;ROLE=p.role;if(ROLE!=='owner')ME=p.mgr||'';document.documentElement.classList.toggle('bigf',BIGF.includes(p.id));
  await loadAll();if(!window._poll)window._poll=setInterval(()=>{if(!document.hidden)loadAll(true)},30000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadAll(true);verCheck()}});setInterval(verCheck,120000);setTimeout(verCheck,5000)}
 async function logout(){await SB.auth.signOut();location.hash='';location.reload()}
