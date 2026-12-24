@@ -150,6 +150,14 @@ input,select{min-height:44px}
 .stb{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}@media(max-width:900px){.stb{grid-template-columns:repeat(3,1fr)}}.stb .btn{width:100%;margin:0!important}
 .kpis.stk .kpi small{display:block;margin-bottom:8px}.kv{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:4px}.kv span{font-size:12.5px;font-weight:600;opacity:.7}.kv b{font-size:19px;font-weight:800;white-space:nowrap}
 @media(max-width:600px){.stb{display:grid;grid-template-columns:1fr 1fr;width:100%}.stb .btn{white-space:normal;line-height:1.2;text-align:center;padding:8px 6px;font-size:14px}.kpis.stk .kpi.hl{grid-column:1/-1}.kpis.stk .kpi:not(.hl) .kv{display:block}.kpis.stk .kpi:not(.hl) .kv b{display:block;font-size:16px}.kpis.stk .kpi:not(.hl) .kv+.kv{margin-top:8px}.segx .seg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}.segx .seg::-webkit-scrollbar{display:none}.segx .seg button{flex:0 0 auto;white-space:nowrap}.segw .seg{display:grid;grid-template-columns:repeat(3,1fr)}.segw .seg button{padding:6px 4px;font-size:12.5px;white-space:nowrap}}
+.tkg{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));align-items:start}.tkg.one{grid-template-columns:minmax(0,860px)}.tkl{margin:0}.tkb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tkcol{background:var(--bg);border:1.5px solid transparent;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:8px;min-height:130px}.tkcol.ov2{border-color:var(--acc);background:var(--accs)}.tkh{font-size:13px;font-weight:700;padding:2px 4px}.tkh b{color:var(--mute);margin-left:3px}
+.tkc{display:flex;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:10px;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.tkc:hover{border-color:var(--acc)}
+.tkx{flex:none;border:0;background:none;padding:10px 4px 10px 10px;cursor:pointer;color:transparent}.tkx svg{display:block;box-sizing:content-box;border:2px solid var(--mute);border-radius:50%;padding:2px}.tkx:hover svg{border-color:var(--ok)}.dn .tkx svg{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.tkt{flex:1;border:0;background:none;text-align:left;padding:10px 10px 10px 5px;cursor:inherit;font-size:14px;font-weight:600;line-height:1.35;display:flex;flex-direction:column;align-items:flex-start;gap:6px}.tkt>span:first-child{overflow-wrap:anywhere;white-space:pre-line}.dn .tkt>span:first-child{text-decoration:line-through;color:var(--mute)}.tkt .tag{white-space:normal;border-radius:8px}.tk-late{background:light-dark(#fbe3df,#46211c);color:var(--bad)}
+.tkadd{border:0;background:none;color:var(--acc);font-weight:700;font-size:14px;min-height:40px;border-radius:8px;cursor:pointer;text-align:left;padding:6px}.tkadd:hover{background:var(--accs)}.tkemp{color:var(--mute);font-size:13px;padding:14px 6px;text-align:center}
+.tkgh{position:fixed;z-index:400;pointer-events:none;box-shadow:0 12px 30px rgba(0,0,0,.28);margin:0}.tkfrom{opacity:.35}.tkdrag,.tkdrag *{cursor:grabbing!important}
+@media(max-width:600px){.nav:has(a:nth-child(9)) a{font-size:9.3px;letter-spacing:-.02em}.tkl{padding:12px 10px}.tkb{gap:6px}.tkcol{padding:6px}.tkx{padding-left:7px}.tkt{padding-right:6px}}
 #prt{display:none;color:#000;background:#fff;font:11pt/1.45 Manrope,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}#prt.pdf{display:block}
 #prt .pr-h{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:12px}#prt .pr-t{font-size:20pt;font-weight:800}
 #prt table{width:100%;border-collapse:collapse;margin-bottom:12px}#prt td,#prt th{color:#000}#prt .pr-c td{padding:2px 8px 2px 0;border:0}#prt .pr-c td:first-child{color:#555;width:95px}
@@ -244,7 +252,7 @@ async function save(col,o){o.id=o.id||uid();if(col!=='settings'&&col!=='rates'&&
  if(col!=='rates'&&col!=='settings')setTimeout(()=>loadAll(true),1500);return o}
 async function del(col,id){S[col]=S[col].filter(x=>x.id!==id);render();try{const {error}=await SB.from(col).delete().eq('id',id);if(error)throw error}catch(e){toast('Не удалилось: '+(e&&e.message||''))}}
 async function nextNo(){try{const {data,error}=await SB.rpc('next_order_no');if(!error&&data)return data}catch(e){}return S.orders.reduce((a,o)=>Math.max(a,+o.no||0),0)+1}
-const BUILD_ID='20261223164636',BUILD=BUILD_ID;let VER_ASK=0;
+const BUILD_ID='20261224084833',BUILD=BUILD_ID;let VER_ASK=0;
 async function verCheck(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=/BUILD_ID='(\d+)'/.exec(await r.text());if(!m||m[1]===BUILD||m[1]==='0')return;if(!document.querySelector('.ov.on')){location.replace(location.pathname+'?v='+m[1]+location.hash);return}if(!VER_ASK){VER_ASK=1;const b=document.createElement('div');b.className='verbar';b.innerHTML='Вышла новая версия ERP <button class="btn s p">Обновить</button>';b.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(b)}}catch(e){}}
 async function loadAll(quiet){
  try{const res=await Promise.all(COLS.map(c=>SB.from(c).select('id,data').limit(10000)));
@@ -350,11 +358,11 @@ function srcTable(s){const R={};S.clients.forEach(c=>{if(F.am!=='all'&&(c.mgr||'
 function catTable(s){const R={};Object.keys(CATC).forEach(k=>R[k]={n:0,rev:0,gp:0});S.clients.forEach(c=>{if(F.am!=='all'&&(c.mgr||'')!==F.am)return;R[K.cat[c.id]||'N'].n++});Object.entries(s.cli).forEach(([id,x])=>{const r=R[K.cat[id]||'N'];if(r){r.rev+=x.rev;r.gp+=x.gp}});const tg=Object.values(R).reduce((a,r)=>a+r.gp,0);
  return`<table class="stack"><thead><tr><th>Категория</th><th class="n">Клиентов</th><th class="n">Выручка</th><th class="n">Валовая прибыль</th><th class="n">Доля прибыли</th><th style="width:22%"></th></tr></thead><tbody>${['A','B','C','D','N','W'].map(k=>{const r=R[k];return`<tr><td>${cbgK(k)}</td><td class="n" data-l="Клиентов"><b>${r.n}</b></td><td class="n" data-l="Выручка">${som(r.rev)}</td><td class="n" data-l="Валовая прибыль">${som(r.gp)}</td><td class="n" data-l="Доля прибыли"><b>${pct(r.gp,tg)}</b></td><td><i style="display:block;height:10px;border-radius:5px;background:${CATC[k][1]};width:${tg>0?Math.max(0,r.gp/tg*100):0}%"></i></td></tr>`}).join('')}</tbody></table>`}
 /* ---------- shell ---------- */
-const IC={help:'M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9a2.5 2.5 0 114 2c-1 .6-1.5 1.2-1.5 2.5M12 17h.01',dash:'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10',orders:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',clients:'M16 19v-1a4 4 0 00-8 0v1M12 11a3 3 0 100-6 3 3 0 000 6M20 19v-1a3 3 0 00-2-3M4 19v-1a3 3 0 012-3',stock:'M3 8l9-5 9 5v10l-9 5-9-5zM3 8l9 5 9-5M12 13v10',expenses:'M4 6h16v12H4zM4 10h16M8 15h3',analytics:'M4 20V10M10 20V4M16 20v-7M22 20H2',refs:'M4 6h16M4 12h16M4 18h10',rent:'M5 21V4a1 1 0 011-1h12a1 1 0 011 1v17M3 21h18M14 12h.01'};
-const VIEWS={dash:['Главная',vDash],orders:['Заказы',vOrders],clients:['Клиенты',vClients],stock:['Склад',vStock],expenses:['Касса и расходы',vExp],analytics:['Аналитика',vAn],rent:['Аренда кабинетов',vRent],korea:['Поездка в Корею',vKor],refs:['Справочники',vRefs],help:['Помощь',vHelp]};
-const views=()=>Object.keys(VIEWS).filter(k=>ALLOW[ROLE]?ALLOW[ROLE].includes(k):k!=='help');
+const IC={tasks:'M5 4h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM8 12l3 3 5-6',help:'M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9a2.5 2.5 0 114 2c-1 .6-1.5 1.2-1.5 2.5M12 17h.01',dash:'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10',orders:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',clients:'M16 19v-1a4 4 0 00-8 0v1M12 11a3 3 0 100-6 3 3 0 000 6M20 19v-1a3 3 0 00-2-3M4 19v-1a3 3 0 012-3',stock:'M3 8l9-5 9 5v10l-9 5-9-5zM3 8l9 5 9-5M12 13v10',expenses:'M4 6h16v12H4zM4 10h16M8 15h3',analytics:'M4 20V10M10 20V4M16 20v-7M22 20H2',refs:'M4 6h16M4 12h16M4 18h10',rent:'M5 21V4a1 1 0 011-1h12a1 1 0 011 1v17M3 21h18M14 12h.01'};
+const VIEWS={dash:['Главная',vDash],orders:['Заказы',vOrders],clients:['Клиенты',vClients],stock:['Склад',vStock],tasks:['Задачи',vTasks],expenses:['Касса и расходы',vExp],analytics:['Аналитика',vAn],rent:['Аренда кабинетов',vRent],korea:['Поездка в Корею',vKor],refs:['Справочники',vRefs],help:['Помощь',vHelp]};
+const views=()=>Object.keys(VIEWS).filter(k=>ALLOW[ROLE]?ALLOW[ROLE].includes(k):k!=='help'&&(k!=='tasks'||LIMV()));
 const route=()=>{const h=location.hash.slice(1),v=views();return v.includes(h)?h:v[0]};
-function render(){
+function render(){if(TKD)return;
  CFG=null;K=calc();const r=route();
  $('#nav').innerHTML=Object.entries(VIEWS).filter(([k])=>k!=='korea'&&views().includes(k)).map(([k,v])=>`<a href="#${k}" class="${k===r?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[k]}"/></svg><span class="nl">${v[0]}</span><span class="ns">${{analytics:'Отчёты',refs:'Ещё',expenses:'Касса',rent:'Аренда'}[k]||v[0]}</span></a>`).join('');
  const ri=cfg().ri;if(!PROF)return;$('#mode').innerHTML=`<b>${esc(PROF.name)}</b> · ${{owner:'владелец',manager:'менеджер',stock:'склад',office:'офис-менеджер'}[ROLE]||''}<br><button class="btn s" data-a="logout" style="margin:6px 0 8px">Выйти</button><br>`+(MODE==='db'?'Данные в облаке':MODE==='err'?'Нет связи с базой':'Подключение…')+`<br>Курс $: <b>${fmt(cfg().rate)}</b>${ri?` · ${dfmt(ri.id)}`:''}`;
@@ -1528,6 +1536,54 @@ Object.assign(I,{
  poQ:e=>{const q=e.value.trim().toLowerCase(),r=$('#pores');if(!q){r.innerHTML='';return}const ps=S.products.filter(p=>!p.arch&&[p.name,p.sku,p.brand].join(' ').toLowerCase().includes(q)).slice(0,8);
   r.innerHTML=ps.length?ps.map(p=>`<button data-a="poAdd" data-id="${p.id}"><span>${esc(p.name)}<span class="mute" style="font-size:12px"> ${esc(p.sku||'')}</span></span><span class="mute">${som(p.cost||0)}</span></button>`).join(''):'<div class="mute" style="padding:6px">Не найдено</div>'},
  poLn:e=>{const l=SPO.items[+e.dataset.i];if(!l)return;l[e.dataset.k]=num(e.value);const s=$('#pos'+e.dataset.i);if(s)s.textContent=fmt(l.qty*l.price);poTot()}});
+/* ---------- задачи: доска по сотрудникам (пока только у Виталия) ---------- */
+const TK={l:[],ok:0,at:0,seq:0,busy:0};let TKD=null,TKE=null;
+async function tkLoad(){if(TK.busy)return;const q=TK.seq;TK.at=Date.now();
+ try{const {data,error}=await SB.from('tasks').select('id,mgr,data').limit(10000);if(error)throw error;if(q!==TK.seq)return;TK.l=(data||[]).map(x=>Object.assign({},x.data,{id:x.id,mgr:x.mgr}));TK.ok=1}
+ catch(e){if(!TK.ok)TK.ok=-1}
+ if(route()==='tasks')render()}
+async function tkPut(o){TK.seq++;TK.busy++;const i=TK.l.findIndex(x=>x.id===o.id);if(i>=0)TK.l[i]=o;else TK.l.push(o);render();
+ const data=Object.assign({},o);delete data.id;delete data.mgr;let er=null;
+ try{const {error}=await SB.from('tasks').upsert({id:o.id,mgr:o.mgr,data,updated_at:new Date().toISOString()});er=error}catch(e){er=e}
+ TK.busy--;if(er){toast('Не сохранилось: '+(er.message||''));tkLoad();return false}return true}
+const tkSet=(id,done)=>{const o=TK.l.find(x=>x.id===id);if(!o||!!o.done===done)return;return tkPut(Object.assign({},o,{done:done?1:0,doneAt:done?Date.now():0}))};
+const tkWho=()=>{const L=cfg().mgrs.filter(m=>m.id!==(PROF&&PROF.mgr)).map(m=>[m.id,m.n]);TK.l.forEach(t=>{if(!L.some(x=>x[0]===t.mgr))L.push([t.mgr,mgn(t.mgr)])});return L};
+const tkPl=n=>{const a=n%10,b=n%100;return n+' '+(a===1&&b!==11?'задача':a>1&&a<5&&(b<12||b>14)?'задачи':'задач')};
+function tkDue(t){if(t.done)return t.doneAt?`<span class="tag t-ok">${dfmt(ds(new Date(t.doneAt)))}</span>`:'';if(!t.due)return'';const d=dd(today(),t.due);
+ return d<0?`<span class="tag tk-late">Просрочено · ${dfmt(t.due)}</span>`:`<span class="tag ${d<2?'t-w':'t-m'}">${d===0?'Сегодня':d===1?'Завтра':'до '+dfmt(t.due)}</span>`}
+const tkCard=t=>`<div class="tkc${t.done?' dn':''}" data-tk="${esc(t.id)}"><button type="button" class="tkx" role="checkbox" aria-checked="${!!t.done}" aria-label="Выполнена" title="${t.done?'Вернуть в задачи':'Отметить выполненной'}" data-a="tkTog" data-id="${esc(t.id)}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><button type="button" class="tkt" data-a="tkEd" data-id="${esc(t.id)}"><span>${esc(t.t)}</span>${tkDue(t)}</button></div>`;
+function tkLane([id,n]){const L=TK.l.filter(t=>t.mgr===id),op=L.filter(t=>!t.done).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||(a.at||0)-(b.at||0)),dn=L.filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)),all=F.tka===id,sh=all?dn:dn.slice(0,5);
+ return`<div class="card tkl"><h2><span>${esc(n)}<span class="mute" style="font-size:13px;font-weight:600"> · ${op.length?tkPl(op.length):'нет задач'}</span></span></h2><div class="tkb">
+ <div class="tkcol" data-lane="${esc(id)}" data-done="0"><div class="tkh">Задачи <b>${op.length}</b></div>${op.map(tkCard).join('')}<button type="button" class="tkadd" data-a="tkNew" data-id="${esc(id)}">+ Добавить</button></div>
+ <div class="tkcol" data-lane="${esc(id)}" data-done="1"><div class="tkh">Сделано <b>${dn.length}</b></div>${sh.map(tkCard).join('')||'<div class="tkemp">Перетащите сюда готовую задачу</div>'}${dn.length>5?`<button type="button" class="tkadd" data-a="setF" data-id="tka|${all?'':esc(id)}">${all?'Свернуть':'Показать все: '+dn.length}</button>`:''}</div></div></div>`}
+function vTasks(){if(Date.now()-TK.at>25000)tkLoad();const W=tkWho();if(!F.tm||(F.tm!=='all'&&!W.some(w=>w[0]===F.tm)))F.tm='all';
+ const top=`<div class="top"><h1>Задачи</h1>${TK.ok>0?`<button class="btn p" data-a="tkNew" data-id="${F.tm==='all'?'':esc(F.tm)}">+ Новая задача</button>`:''}</div>`;
+ if(TK.ok<1)return top+`<div class="card empty">${TK.ok?'Не удалось загрузить задачи. Попробуем ещё раз через полминуты.':'Загрузка задач…'}</div>`;
+ return top+`<div style="margin-bottom:16px">${seg('tm',[['all','Все'],...W.map(w=>[w[0],w[1]])])}</div><div class="tkg${F.tm==='all'?'':' one'}">${W.filter(w=>F.tm==='all'||w[0]===F.tm).map(tkLane).join('')}</div>`}
+function tkForm(t){TKE=t;const n=!t.id;modal(`<div class="sh"><h1>${n?'Новая задача':'Задача'}</h1><button class="x" data-a="close" aria-label="Закрыть">×</button></div>
+ <label for="tk1">Что сделать</label><textarea id="tk1" rows="4" style="margin-bottom:12px" placeholder="Например: позвонить клинике и уточнить заказ">${esc(t.t||'')}</textarea>
+ <div class="f"><div><label for="tk2">Кому</label><select id="tk2">${t.mgr?'':'<option value="">Выберите сотрудника</option>'}${opts(tkWho(),t.mgr||'')}</select></div>
+ <div><label for="tk3">Сделать до</label><input type="date" id="tk3" value="${esc(t.due||'')}"></div></div>
+ <div class="seg">${[['0','Сегодня'],['1','Завтра'],['7','Через неделю'],['','Без срока']].map(([k,l])=>`<button type="button" data-a="tkDay" data-id="${k}">${l}</button>`).join('')}</div>
+ <div class="foot">${n?'':`<button class="btn" data-a="tkDel" data-id="${esc(t.id)}" style="color:var(--bad);margin-right:auto">Удалить</button>`}<button class="btn" data-a="close">Отмена</button><button class="btn p" data-a="tkSave">${n?'Поставить задачу':'Сохранить'}</button></div>`);if(n)$('#tk1').focus()}
+Object.assign(A,{tkNew:m=>tkForm({mgr:m||''}),tkEd:id=>{const t=TK.l.find(x=>x.id===id);if(t)tkForm(t)},
+ tkTog:id=>{const t=TK.l.find(x=>x.id===id);if(t)return tkSet(id,!t.done)},
+ tkDay:k=>{$('#tk3').value=k===''?'':addDays(today(),+k)},
+ tkSave:async()=>{const t=$('#tk1').value.trim(),m=$('#tk2').value;if(!t)return toast('Напишите, что нужно сделать');if(!m)return toast('Выберите, кому задача');
+  const cur=TKE.id&&TK.l.find(x=>x.id===TKE.id)||TKE,o=Object.assign({},cur,{t,mgr:m,due:$('#tk3').value||''});if(!o.id)Object.assign(o,{id:uid(),at:Date.now(),by:PROF.id,done:0});closeM();if(await tkPut(o))toast('Сохранено')},
+ tkDel:id=>ask('Удалить эту задачу?',async()=>{closeM();TK.seq++;TK.busy++;TK.l=TK.l.filter(x=>x.id!==id);render();let er=null;try{er=(await SB.from('tasks').delete().eq('id',id)).error}catch(e){er=e}TK.busy--;if(er){toast('Не удалилось: '+(er.message||''));tkLoad()}else toast('Удалено')},'Удалить')});
+/* Перетаскивание: мышью сразу, пальцем после короткого удержания, чтобы не мешать прокрутке */
+(function(){let p=null,noClick=0;
+ const col=(x,y)=>{const e=document.elementFromPoint(x,y),c=e&&e.closest('.tkcol');return c&&p&&c.dataset.lane===p.lane?c:null};
+ const start=()=>{const r=p.c.getBoundingClientRect(),g=p.c.cloneNode(true);g.classList.add('tkgh');g.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px`;document.body.appendChild(g);p.g=g;p.c.classList.add('tkfrom');TKD=p.id;document.body.classList.add('tkdrag');if(p.t&&navigator.vibrate)try{navigator.vibrate(12)}catch(e){}};
+ const move=(x,y)=>{p.g.style.transform=`translate(${x-p.x}px,${y-p.y}px) rotate(2deg)`;const c=col(x,y);document.querySelectorAll('.tkcol.ov2').forEach(e=>e!==c&&e.classList.remove('ov2'));if(c)c.classList.add('ov2')};
+ const end=(e,ok)=>{if(!p)return;clearTimeout(p.tm);if(p.g){const c=ok?col(e.clientX,e.clientY):null,id=p.id;p.g.remove();document.body.classList.remove('tkdrag');TKD=null;noClick=Date.now();p=null;if(c)tkSet(id,c.dataset.done==='1');render()}else p=null};
+ document.addEventListener('pointerdown',e=>{if(p||e.button||!e.isPrimary)return;const c=e.target.closest('.tkc');if(!c)return;p={c,id:c.dataset.tk,lane:c.closest('.tkcol').dataset.lane,x:e.clientX,y:e.clientY,pid:e.pointerId,t:e.pointerType!=='mouse'};if(p.t)p.tm=setTimeout(()=>{if(p&&!p.g){if(p.c.isConnected)start();else p=null}},260)});
+ document.addEventListener('pointermove',e=>{if(!p||e.pointerId!==p.pid)return;if(!p.g){const far=Math.hypot(e.clientX-p.x,e.clientY-p.y)>6;if(!far)return;if(p.t){clearTimeout(p.tm);p=null;return}if(!p.c.isConnected){p=null;return}start()}move(e.clientX,e.clientY)});
+ document.addEventListener('pointerup',e=>{if(p&&e.pointerId===p.pid)end(e,true)});document.addEventListener('pointercancel',e=>{if(p&&e.pointerId===p.pid)end(e,false)});
+ document.addEventListener('touchmove',e=>{if(p&&p.g)e.preventDefault()},{passive:false});
+ document.addEventListener('contextmenu',e=>{if(p&&p.t)e.preventDefault()});
+ document.addEventListener('click',e=>{if(Date.now()-noClick<80){e.preventDefault();e.stopPropagation()}},true)})();
 initDB();
 </script>
 <script>
