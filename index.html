@@ -1313,13 +1313,16 @@ const rDep=id=>RN.pays.filter(p=>p.ten===id&&p.type==='Залог').reduce((a,p)
 function rStat(t){const u=rUntil(t.id),td=today();if(!u)return['Нет оплат','t-m'];const d=dd(td,u);if(d<0)return['Просрочено '+(-d)+' дн.','t-b'];if(d<=3)return['Оплачено до '+dfmt(u)+' · осталось '+d+' дн.','t-w'];return['Оплачено до '+dfmt(u),'t-ok']}
 async function rentLoad(){try{const {data,error}=await SB.from('rent').select('id,data').limit(10000);if(error)throw error;const L=(data||[]).map(x=>Object.assign({},x.data,{id:x.id}));
  RN.rooms=L.filter(x=>x.k==='room').sort((a,b)=>String(a.name).localeCompare(String(b.name),'ru',{numeric:true}));RN.tens=L.filter(x=>x.k==='ten');RN.pays=L.filter(x=>x.k==='pay');RN.exps=L.filter(x=>x.k==='exp');RN.cfg=L.find(x=>x.k==='cfg')||null;RN.ok=1}
- catch(e){RN.ok=-1;toast('Аренда: не удалось загрузить — '+(e.message||''))}if(route()==='rent'&&!$('#ov.on'))render()}
+ catch(e){RN.ok=-1;RN.err=e.message||'';toast('Аренда: не удалось загрузить — '+(e.message||''))}if(route()==='rent'&&!$('#ov.on'))render()}
 async function rentSave(o){o.id=o.id||uid();const L={room:'rooms',ten:'tens',pay:'pays',exp:'exps'}[o.k];if(L){const i=RN[L].findIndex(x=>x.id===o.id);if(i>=0)RN[L][i]=o;else RN[L].push(o)}else if(o.k==='cfg')RN.cfg=o;
  const data=Object.assign({},o);delete data.id;try{const {error}=await SB.from('rent').upsert({id:o.id,data});if(error)throw error}catch(e){toast('Не сохранилось: '+(e.message||''));rentLoad();return null}render();return o}
 async function rentDel(id){['rooms','tens','pays','exps'].forEach(L=>RN[L]=RN[L].filter(x=>x.id!==id));render();try{const {error}=await SB.from('rent').delete().eq('id',id);if(error)throw error}catch(e){toast('Не удалилось: '+(e.message||''));rentLoad()}}
 const rSum=l=>{const r={USD:0,UZS:0,u:0};l.forEach(x=>{r[x.cur==='USD'?'USD':'UZS']+=+x.amount||0;r.u+=rUsd(x)});return r};
 const rSumH=s=>[s.USD?rMoney(s.USD,'USD'):'',s.UZS?rMoney(s.UZS,'UZS'):''].filter(Boolean).join(' + ')||'0';
+const RENT_UID='abaf77c3-1db1-402b-9d75-ebe81b35500c',rentMine=()=>isOwner()&&!!PROF&&PROF.id===RENT_UID;
 function vRent(){
+ if(!rentMine())return`<div class="top"><h1>Аренда кабинетов</h1></div><div class="card empty">Этот раздел доступен только Виталию</div>`;
+ if(RN.ok===-1)return`<div class="top"><h1>Аренда кабинетов</h1></div><div class="card empty"><h2>Не удалось загрузить данные аренды</h2><p class="mute">${esc(RN.err||'')}</p><button class="btn p" data-a="rReload">Попробовать снова</button></div>`;
  if(!RN.ok){if(!RN.ld){RN.ld=1;rentLoad()}return`<div class="top"><h1>Аренда кабинетов</h1></div><div class="card empty">Загрузка…</div>`}
  const m=F.rm||(F.rm=today().slice(0,7)),td=today(),cm=td.slice(0,7);
  const pays=RN.pays.filter(p=>(p.date||'').slice(0,7)===m).sort((a,b)=>b.date.localeCompare(a.date)),exps=RN.exps.filter(e=>(e.date||'').slice(0,7)===m).sort((a,b)=>b.date.localeCompare(a.date));
@@ -1380,6 +1383,7 @@ function rRecDraw(){modal(`<div class="sh"><h1>Ежемесячные расхо
  <div class="foot"><button class="btn" data-a="close">Отмена</button><button class="btn p" data-a="rRecSave">Сохранить</button></div>`)}
 const rRecPay=r=>rentSave({k:'exp',rec:r.id,date:F.rm<today().slice(0,7)?F.rm+'-'+String(Math.min(28,+r.day||1)).padStart(2,'0'):today(),cat:r.cat,amount:+r.amount||0,cur:r.cur,note:''});
 Object.assign(A,{
+ rReload:()=>{RN.ok=0;RN.ld=0;render()},
  rRoomEd,rTenEd,rPayEd:id=>rPayEd(id),rPay:tid=>rPayEd('',tid),rExp:id=>rExpEd(id),rRecEd,
  rRooms3:async()=>{for(let i=1;i<=3;i++)await rentSave({k:'room',name:'Кабинет '+i,note:''});toast('Кабинеты созданы')},
  rRoomSave:async id=>{const n=$('#rr1').value.trim();if(!n)return toast('Введите название');const o=Object.assign({},RN.rooms.find(x=>x.id===id)||{k:'room'},{name:n,note:$('#rr2').value.trim()});if(await rentSave(o)){closeM();toast('Сохранено')}},
@@ -1480,7 +1484,7 @@ function korCliBlock(id){if(!isOwner()||!korC().ids.includes(id))return'';const 
  return`<div class="card" style="margin-top:14px;padding:12px 14px;border:1.5px solid var(--acc)"><h2>🇰🇷 Поездка в Корею · ${dfmt(p.from)} – ${dfmt(p.to)}</h2>
  <div class="kpis">${kpi('Закуп / план',som(x.r)+' <small class="mute" style="font-size:13px">из '+som(p.plan)+'</small>','',1)}${kpi('Выполнено',r.pc+'%',kCls(r.pc,r.exp))}${kpi('VM / Natural',som(x.vm)+' · '+som(x.na))}${kpi('Прибыль / цель',som(x.gp)+' <small class="mute" style="font-size:13px">из '+som(Math.round(r.gpT))+'</small>')}${kpi('Прибыль VM / Natural',som(x.gpvm)+' · '+som(x.gpna))}${kpi('Поездка от прибыли',kShareTxt(r.sh),kShareCls(r.sh))}</div>
  ${kBar(r.pc,r.exp)}<button class="btn s" data-a="korEdit" data-id="${esc(id)}">Период и план</button></div>`}
-const rentCard=()=>isOwner()?`<a class="card" href="#rent" style="display:block;text-decoration:none;color:inherit"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b style="font-size:17px">🚪 Аренда кабинетов</b><div class="mute" style="font-size:13px;margin-top:4px">Кабинеты, арендаторы, оплаты и расходы офиса</div></div><span style="font-size:22px;color:var(--acc)">›</span></div></a>`:'';
+const rentCard=()=>rentMine()?`<a class="card" href="#rent" style="display:block;text-decoration:none;color:inherit"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b style="font-size:17px">🚪 Аренда кабинетов</b><div class="mute" style="font-size:13px;margin-top:4px">Кабинеты, арендаторы, оплаты и расходы офиса</div></div><span style="font-size:22px;color:var(--acc)">›</span></div></a>`:'';
 const korCard=()=>isOwner()?(()=>{const X=korCalc(),gp=X.all.gp,pc=kPc(X.all.r,X.planAll),ex=Math.round(X.expAll*100);return`<a class="card" href="#korea" style="display:block;text-decoration:none;color:inherit;border:1.5px solid var(--acc)"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b style="font-size:17px">🇰🇷 Корея · участники</b><div class="mute" style="font-size:13px;margin-top:4px">${X.P.length} участников · закуп ${som(Math.round(X.all.r))} из ${som(Math.round(X.planAll))} (<b class="${kCls(pc,ex)}">${pc}%</b>, к сегодня нужно ${ex}%) · прибыль ${som(Math.round(gp))} из ${som(Math.round(X.gpTAll))}</div></div><span style="font-size:22px;color:var(--acc)">›</span></div></a>`})():'';
 async function korSave(patch){await saveCfg({korea:Object.assign({},korC(),patch)})}
 async function korJoin(id,m){const k=korC(),mem=Object.assign({},k.mem||{});mem[id]=m;await korSave({ids:k.ids.includes(id)?k.ids:[...k.ids,id],mem})}
