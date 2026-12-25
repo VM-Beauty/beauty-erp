@@ -7,6 +7,7 @@
 <script>function applyTheme(t){const r=document.documentElement;if(t==="light"||t==="dark")r.dataset.theme=t;else delete r.dataset.theme;const d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=d?"#0e1113":"#f3f6f7"}let THEME="auto";try{THEME=localStorage.getItem("berp_theme")||"auto"}catch(e){}applyTheme(THEME);matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>applyTheme(THEME));</script>
 <link rel="icon" type="image/png" href="logos/vm-64.png">
 <link rel="apple-touch-icon" href="logos/vm-192.png">
+<link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="VM ERP">
 <meta name="claude:search" content="Простая ERP-система учёта косметологических препаратов: заказы с отгрузкой со склада, скидки, смешанная оплата, долги клиентов, приход, перемещение и списание товара, расходы и аналитика с прогнозом закупки. Похоже на Bills или упрощённый «Мой склад». Светлый интерфейс с ягодным акцентом, боковым меню на компьютере и нижним меню на телефоне.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -29,6 +30,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 :root body button:is([data-id$="w|vm"],[data-id="vm"]){background:#d02670;border-color:#d02670;color:#fff}:root body button:is([data-id$="w|na"],[data-id="na"]){background:#0b4a2f;border-color:light-dark(#0b4a2f,#2f7a57);color:#fff}
 :root body button:is([data-id$="w|vm"],[data-id="vm"],[data-id$="w|na"],[data-id="na"]):is(.on,.p){box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
 @media(max-width:600px){:root body .segw button:is([data-id$="w|vm"],[data-id$="w|na"]){white-space:normal;line-height:1.15}}
+.ntr{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;margin:0;border-top:1px solid var(--line);font-size:15px;font-weight:600;color:var(--ink);cursor:pointer}
+.ntr input{appearance:none;-webkit-appearance:none;flex:none;width:48px;height:28px;min-height:0;padding:0;border-radius:99px;border:0;background:light-dark(#8b979e,#56636a);position:relative;cursor:pointer;transition:background .15s}.ntr input::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}.ntr input:checked{background:#1a8055}.ntr input:checked::after{transform:translateX(20px)}
 </style><script src="supabase.min.js"></script></head><body>
 <style>
 .app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
@@ -270,7 +273,7 @@ async function save(col,o){o.id=o.id||uid();if(col!=='settings'&&col!=='rates'&&
  if(col!=='rates'&&col!=='settings')setTimeout(()=>loadAll(true),1500);return o}
 async function del(col,id){const ph=col==='payments'||col==='expenses'?(S[col].find(x=>x.id===id)||{}).ph||[]:[];S[col]=S[col].filter(x=>x.id!==id);render();try{const {error}=await SB.from(col).delete().eq('id',id);if(error)throw error;if(ph.length){PHD.add(id);phRemove(ph)}}catch(e){toast('Не удалилось: '+(e&&e.message||''))}}
 async function nextNo(){try{const {data,error}=await SB.rpc('next_order_no');if(!error&&data)return data}catch(e){}return S.orders.reduce((a,o)=>Math.max(a,+o.no||0),0)+1}
-const BUILD_ID='20261224123453',BUILD=BUILD_ID;let VER_ASK=0;
+const BUILD_ID='20261225053505',BUILD=BUILD_ID;let VER_ASK=0;
 async function verCheck(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=/BUILD_ID='(\d+)'/.exec(await r.text());if(!m||m[1]===BUILD||m[1]==='0')return;if(!document.querySelector('.ov.on')){location.replace(location.pathname+'?v='+m[1]+location.hash);return}if(!VER_ASK){VER_ASK=1;const b=document.createElement('div');b.className='verbar';b.innerHTML='Вышла новая версия ERP <button class="btn s p">Обновить</button>';b.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);document.body.appendChild(b)}}catch(e){}}
 async function loadAll(quiet){
  try{const res=await Promise.all(COLS.map(c=>SB.from(c).select('id,data').limit(10000)));
@@ -294,10 +297,10 @@ async function initDB(){
  const {data:{session}}=await SB.auth.getSession();if(!session)return loginView();
  const {data:p,error}=await SB.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
  if(error||!p||!p.active){await SB.auth.signOut();return loginView(error?'Ошибка: '+error.message:'Для этой почты нет доступа. Обратитесь к владельцу.')}
- PROF=p;ROLE=p.role;if(ROLE!=='owner')ME=p.mgr||'';document.documentElement.classList.toggle('bigf',BIGF.includes(p.id));
- await loadAll();if(!window._poll)window._poll=setInterval(()=>{if(!document.hidden)loadAll(true)},30000);
+ PROF=p;ROLE=p.role;NT=null;if(ROLE!=='owner')ME=p.mgr||'';document.documentElement.classList.toggle('bigf',BIGF.includes(p.id));
+ await loadAll();ntInit();if(!window._poll)window._poll=setInterval(()=>{if(!document.hidden)loadAll(true)},30000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadAll(true);verCheck()}});setInterval(verCheck,120000);setTimeout(verCheck,5000)}
-async function logout(){await SB.auth.signOut();location.hash='';location.reload()}
+async function logout(){await ntOff().catch(()=>{});await SB.auth.signOut();location.hash='';location.reload()}
 const ALLOW={owner:null,manager:['dash','orders','clients','stock','tasks','help'],stock:['orders','stock','help'],office:['dash','orders','clients','stock','tasks','expenses','help']};
 /* ---------- calculations ---------- */
 function calc(){
@@ -812,11 +815,11 @@ const GUIDE=[
 ['Поставщики','',`<p>«Склад» → «Поставщики»: кто кому должен. Оплата поставщику, в том числе Swift и перевод в Корею, может идти раньше прихода. Тогда она становится предоплатой, и приход товара её закрывает.</p>`],
 ['Касса и расходы','',`<ul><li><b>Касса</b> показывает остаток на каждом счёте (Payme, Click, наличные и т. д.) по компаниям.</li><li><b>Поступления</b>: рядом с каждой оплатой указан заказ, за который она пришла. Оплата записывается днём, когда её внесли, даже если заказ оформлен прошлой датой. Если деньги пришли раньше, проведите заказ без оплаты, затем нажмите «Принять оплату» и укажите нужную дату.</li><li><b>+ Расход</b>: статья, способ, сумма и компания. Для способов в сумах рядом видна сумма в долларах по текущему курсу, вводить можно в любое из двух полей. Для «Наличные USD» и «Карта Visa» сумма только в долларах. Кнопкой «Прикрепить оплату» можно добавить фото чека или скриншот перевода, в списке расходов такой расход отмечен скрепкой 📎.</li><li><b>Откуда деньги</b>: в расходе и оплате поставщику выберите кассу VM Beauty или Natural Aesthetic, либо «С личных · Виталий» или «С личных · Малика». Оплата с личных не уменьшает кассу и попадает в блок «Инвестиции» в отчётах: там видно, кто сколько дал.</li><li><b>Перевод между счетами</b>, например инкассация или вывод с Click на карту. Это не расход.</li><li><b>Сверка кассы</b>: введите, сколько денег реально есть, и разница запишется как недостача или излишек.</li><li><b>Повторяющиеся расходы</b> (аренда, зарплата) напоминают о себе каждый месяц.</li><li><b>Бюджет по статьям</b> задаёт лимит на месяц и показывает предупреждение о превышении.</li><li><b>Комиссии</b> задают процент платёжных систем, и комиссия считается расходом автоматически.</li><li><b>Прибыли и убытки</b> показывают полный отчёт по месяцам и по каждой компании.</li></ul>`],
 ['Аналитика','',`<p>Отчёты за выбранный период по складу и менеджеру: продажи, прибыль, популярные товары (ABC), прогноз закупки, клиенты по категориям и каналам, скидки, удержание клиентов, склад и деньги.</p>`],
-['Справочники и настройки','',`<p>Здесь задаются курс доллара, способы оплаты, статьи расходов, причины списания, менеджеры, сотрудники и доступ, а также ведётся список товаров. Курс можно поставить вручную, и автообновление его не перезапишет.</p><p>В карточке «Прайс-лист» владелец загружает новый файл, и вся команда сразу отправляет со «Склада» уже его.</p>`],
+['Справочники и настройки','',`<p>Здесь задаются курс доллара, способы оплаты, статьи расходов, причины списания, менеджеры, сотрудники и доступ, а также ведётся список товаров. Курс можно поставить вручную, и автообновление его не перезапишет.</p><p>В карточке «Прайс-лист» владелец загружает новый файл, и вся команда сразу отправляет со «Склада» уже его.</p><p>В карточке «Уведомления» включаются уведомления на телефон: новый заказ, оплата, возврат. Они доступны Виталию, Малике и Шодиёхон. У Шодиёхон эта карточка находится в «Помощи».</p>`],
 ['Если что-то не так','ms',`<ul><li>Если данные не обновились, обновите страницу (на телефоне потяните вниз).</li><li>Если появилось «Не сохранилось», проверьте интернет и повторите.</li><li>Ошибочную оплату удалите крестиком в карточке клиента. Ошибочный заказ отмените или оформите по нему возврат.</li><li>Сотрудник забыл пароль: владелец задаёт новый в «Сотрудники и доступ».</li></ul>`]];
 const GOPEN=new Set();document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.g!=null){d.open?GOPEN.add(+d.dataset.g):GOPEN.delete(+d.dataset.g)}},true);
 const themeCard=()=>`<div class="card"><h2>Оформление</h2><p class="mute" style="font-size:13px;margin-top:-6px">Тема сохраняется на этом устройстве.</p><div class="seg" role="radiogroup" aria-label="Тема">${[['dark','Тёмная'],['light','Светлая'],['auto','Как в системе']].map(([k,l])=>`<button role="radio" aria-checked="${THEME===k}" class="${THEME===k?'on':''}" data-a="setTheme" data-id="${k}">${l}</button>`).join('')}</div></div>`;
-function vHelp(){return`<div class="top"><h1>Помощь</h1></div>${themeCard()}${guideCard()}`}
+function vHelp(){return`<div class="top"><h1>Помощь</h1></div>${ntCard()}${themeCard()}${guideCard()}`}
 const guideCard=()=>`<div class="card guide"><h2>Руководство по работе с ERP</h2><p class="mute" style="font-size:13px;margin-top:-6px">Нажмите на раздел, чтобы раскрыть.</p>${GUIDE.map((g,i)=>[g,i]).filter(([g])=>ROLE==='owner'||g[1].includes(ROLE==='stock'?'s':'m')||(ROLE==='office'&&g[0]==='Касса и расходы')).map(([[t,,h],i])=>`<details data-g="${i}"${GOPEN.has(i)?' open':''}><summary>${t}</summary><div class="gd">${h}</div></details>`).join('')}</div>`;
 const PARTN={vm:[['Малика',75],['Виталий',25]]};
 /* Вложения: оплаты с личных денег (own) и старые оплаты не из кассы (Swift, Корея), где не указано, чьи деньги */
@@ -860,7 +863,7 @@ function priceCard(){const [f,t,pl]=dper('pc'),R=[],by={};
  ${R.length?`<h2 style="margin-top:16px">Заказы с изменённой ценой</h2><table class="stack"><thead><tr><th>Заказ</th><th>Кто оформил</th><th>Товар</th><th class="n">Розница</th><th class="n">Продано по</th><th class="n">Отклонение</th></tr></thead><tbody>${R.slice(0,50).map(x=>`<tr class="rw" data-a="openOrder" data-id="${x.o.id}"><td class="t0" data-l="">№${x.o.no} · ${dfmt(x.o.date)}<div class="mute" style="font-size:12px">${esc(CL(x.o.clientId).name)}</div></td><td data-l="Кто оформил">${esc(x.m)}</td><td data-l="Товар">${esc(P(x.i.pid).name)} × ${x.i.qty}</td><td class="n" data-l="Розница">${som(x.rp)}</td><td class="n" data-l="Продано по">${som(x.net)}</td><td class="n" data-l="Отклонение"><b>${pc(x.dv)}</b></td></tr>`).join('')}</tbody></table>${R.length>50?`<p class="mute" style="font-size:12px">Показаны последние 50 из ${R.length}.</p>`:''}`:''}
  <p class="mute" style="font-size:12px;margin-bottom:0">Розничная цена берётся из карточки товара сейчас. Если вы меняли прайс, старые заказы сравниваются с новой ценой.</p></div>`}
 function vRefs(){const c=cfg(),ri=c.ri,hist=[...S.rates].sort((a,b)=>String(b.id).localeCompare(String(a.id))).slice(0,10);
- return`<div class="top"><h1>Справочники</h1><button class="btn p" data-a="editProduct">+ Товар</button></div>${LIMV()?teamCard():''}${korCard()}${isOwner()?plCard():''}${themeCard()}${guideCard()}${isOwner()?invCard():''}${LIMV()?capCard()+priceCard():''}
+ return`<div class="top"><h1>Справочники</h1><button class="btn p" data-a="editProduct">+ Товар</button></div>${ntCard()}${LIMV()?teamCard():''}${korCard()}${isOwner()?plCard():''}${themeCard()}${guideCard()}${isOwner()?invCard():''}${LIMV()?capCard()+priceCard():''}
  <div class="grid"><div class="card"><h2>Курс доллара</h2><div class="kpi hl" style="margin-bottom:12px"><small>Действующий курс, сум за 1 $</small><b>${fmt(c.rate)}</b><small>${ri?`${dfmt(ri.id)} · ${esc(ri.bank||'')} · ${esc(ri.src||'')}`:'задан вручную'}</small></div>
  <p class="mute" style="font-size:13px">Курс берётся автоматически с сайта НБУ (курс покупки доллара) каждый день в 7:00. Курс, поставленный вручную, действует до следующего утра. Все оплаты и расходы в сумах пересчитываются в $ по курсу на момент операции.</p>
  <label for="rate">Поставить курс вручную на сегодня</label><div class="payr" style="grid-template-columns:1fr auto"><input id="rate" inputmode="decimal" placeholder="${fmt(c.rate)}"><button class="btn s" data-a="setRate">Сохранить</button></div>
@@ -1922,6 +1925,41 @@ function vTeam(){setTimeout(acLoad);const [f,t,pl]=dper('tp');
  <p class="mute" style="font-size:12px;margin:14px 0 0">Полный журнал ведётся с 24.12.26. За более ранние дни есть только оформленные заказы и возвраты: кто делал возврат, раньше не сохранялось. «Вся команда» не включает ваши действия, они в «Мои».</p></div>`}
 Object.assign(A,{acWho:id=>{F.tw=id;AC.n=100;render();const e=$('#aclist');if(e)e.scrollIntoView({block:'start'})},acMore:()=>{AC.n+=100;render()}});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.aci[data-a]')){e.preventDefault();e.target.click()}});
+/* ---------- уведомления на телефон ----------
+   Отправляет база: db/2026-12-25-push.sql и functions/push. Список людей тот же, что в базе: notify_ids().
+   NT: ключ и переключатели из базы; NTS: подписка этого устройства. */
+const NOTIFY=['abaf77c3-1db1-402b-9d75-ebe81b35500c','b4c0a6e8-f92c-4431-8aa9-561e80b89be3','a72a4a3c-b095-45a9-b337-5afcf9cf0619'],canNt=()=>!!PROF&&NOTIFY.includes(PROF.id);
+const NTK=[['ord','Новый заказ'],['pay','Поступила оплата'],['ret','Возвраты']];
+const ntOk='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+const ntIos=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var NT,NTS=null,NTE='';
+const ntReg=async()=>{await navigator.serviceWorker.register('sw.js');return navigator.serviceWorker.ready};
+const ntSave=async s=>{const j=s.toJSON(),{error}=await SB.rpc('push_save',{ep:j.endpoint,k:j.keys.p256dh,a:j.keys.auth});if(error)throw error};
+async function ntInit(){
+ if(canNt()){const {data,error}=await SB.rpc('push_state');NT=error?null:data;NTE=error||!data?'Не удалось загрузить настройки уведомлений. Обновите страницу.':''}
+ if(ntOk)try{const g=await navigator.serviceWorker.getRegistration();NTS=g?await g.pushManager.getSubscription():null;
+  if(NTS){if(!canNt()){await NTS.unsubscribe();NTS=null}else{await ntReg();if(Notification.permission==='granted')await ntSave(NTS)}}}catch(e){console.error(e)}
+ ntDraw();const u=new URLSearchParams(location.search).get('open');if(u){history.replaceState(null,'',location.pathname+location.hash);ntOpen(u)}}
+async function ntOff(){if(!ntOk||!NTS)return;const s=NTS;NTS=null;const {error}=await SB.rpc('push_drop',{ep:s.endpoint});await s.unsubscribe();if(error)throw error}
+function ntOpen(v){const i=v.indexOf(':'),id=v.slice(i+1);if(NAV.length&&!NAV[NAV.length-1].k)return toast('Сначала закончите или закройте открытую форму');v[0]==='o'?openOrder(id):v[0]==='c'&&S.clients.some(c=>c.id===id)&&openClient(id)}
+if(ntOk)navigator.serviceWorker.addEventListener('message',async e=>{const v=e.data&&e.data.open;if(!v||!PROF)return;await loadAll(true);ntOpen(v)});
+const ntCard=()=>canNt()?`<div class="card"><h2>Уведомления</h2><div id="ntb">${ntBody()}</div></div>`:'';
+const ntDraw=()=>{const e=$('#ntb');if(e)e.innerHTML=ntBody()};
+function ntBody(){if(!NT)return`<p class="mute" style="margin:0">${NTE||'Загрузка…'}</p>`;
+ const perm=ntOk?Notification.permission:'',t=h=>`<p style="font-size:14px;margin:0 0 12px">${h}</p>`;let d;
+ if(ntOk&&NTS&&perm==='granted')d=t('<b class="okc">Включены на этом устройстве.</b>')+'<div class="seg" style="margin-bottom:12px"><button data-a="ntTest">Проверить</button><button data-a="ntStop">Выключить на этом устройстве</button></div>';
+ else if(ntIos&&!ntOk)d=t('<b>На iPhone уведомления работают только с иконки на экране «Домой».</b>')+'<ol style="font-size:14px;margin:0 0 12px;padding-left:20px"><li>Если иконка ERP уже есть на экране, удалите её.</li><li>Откройте ERP в Safari, нажмите «Поделиться» → «На экран „Домой“».</li><li>Откройте ERP с новой иконки, войдите и нажмите здесь «Включить уведомления».</li></ol>'+t('<span class="mute">Нужна iOS 16.4 или новее.</span>');
+ else if(!ntOk)d=t('Этот браузер не поддерживает уведомления. Откройте ERP в Chrome или Safari.');
+ else if(perm==='denied')d=t('<b class="bad">Уведомления запрещены в настройках телефона или браузера.</b> '+(ntIos?'Откройте «Настройки» → «Уведомления» → «VM ERP» и включите «Допуск уведомлений».':'Нажмите на значок слева от адреса сайта, разрешите уведомления и обновите страницу.'));
+ else d='<button class="btn p" data-a="ntOn" style="margin-bottom:12px">Включить уведомления</button>';
+ return d+NTK.map(([k,n])=>`<label class="ntr"><span>${n}</span><input type="checkbox" role="switch" data-ch="ntSet" data-id="${k}"${NT[k]?' checked':''}></label>`).join('')+'<p class="mute" style="font-size:13px;margin:8px 0 0">Переключатели действуют только для вас, на всех ваших устройствах. О своих действиях уведомления не приходят.</p>'}
+Object.assign(A,{
+ ntOn:async()=>{try{const p=await Notification.requestPermission();if(p!=='granted'){ntDraw();return toast('Уведомления не разрешены')}
+  if(!NT.key)throw new Error('отправка ещё не настроена');const g=await ntReg(),k=Uint8Array.from(atob(NT.key.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  const s=await g.pushManager.getSubscription()||await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k});await ntSave(s);NTS=s;ntDraw();toast('Уведомления включены');await SB.rpc('push_test')}catch(e){ntDraw();toast('Не включилось: '+(e&&e.message||'ошибка'))}},
+ ntTest:async()=>{const {error}=await SB.rpc('push_test');toast(error?'Не отправилось: '+error.message:'Отправлено. Уведомление придёт через несколько секунд')},
+ ntStop:async()=>{try{await ntOff();toast('Уведомления на этом устройстве выключены')}catch(e){toast('Ошибка: '+(e&&e.message||''))}ntDraw()}});
+I.ntSet=async t=>{const k=t.dataset.id,v=t.checked;NT[k]=v;const {error}=await SB.from('push_prefs').upsert({uid:PROF.id,ord:NT.ord,pay:NT.pay,ret:NT.ret});if(error){NT[k]=!v;ntDraw();toast('Не сохранилось: '+error.message)}};
 initDB();
 </script>
 <script>
